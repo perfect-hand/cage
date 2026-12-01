@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { AttributesService } from '../attributes/attributes-service';
@@ -11,7 +12,7 @@ import { TagsService } from '../tags/tags-service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [MatProgressSpinnerModule, RouterLink],
+  imports: [MatButtonModule, MatProgressSpinnerModule, RouterLink],
   templateUrl: './usages.html',
 })
 export class Usages implements OnInit {
