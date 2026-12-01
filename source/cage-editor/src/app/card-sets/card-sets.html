@@ -73,7 +73,7 @@
                     <button
                       mat-icon-button
                       type="button"
-                      (click)="deleteCardSet(cardSet.id, cardSet.name)"
+                      (click)="deleteCardSet(cardSet.id, cardSet.name, cardSet.cardCount)"
                       [disabled]="isDeleting()"
                       [attr.aria-label]="'Delete card set ' + cardSet.name"
                       [matTooltip]="'Delete card set ' + cardSet.name"

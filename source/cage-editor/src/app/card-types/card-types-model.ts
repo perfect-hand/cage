@@ -15,6 +15,7 @@ export interface CardTypeDto {
   id: string;
   name: string;
   parentId: string | null;
+  cardCount: number;
   attributes: Record<string, TypedValueDto>;
   tags: string[];
 }

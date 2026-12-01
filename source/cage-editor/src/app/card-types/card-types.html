@@ -62,7 +62,7 @@
                     <button
                       mat-icon-button
                       type="button"
-                      (click)="deleteCardType(cardType.id, cardType.name)"
+                      (click)="deleteCardType(cardType.id, cardType.name, cardType.cardCount)"
                       [disabled]="isDeleting()"
                       [attr.aria-label]="'Delete card type ' + cardType.name"
                       [matTooltip]="'Delete card type ' + cardType.name"

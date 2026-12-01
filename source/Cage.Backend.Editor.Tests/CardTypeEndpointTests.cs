@@ -32,6 +32,26 @@ public class CardTypeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
   }
 
   [Fact]
+  public async Task GetsCardCountsForCardTypes()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var cardTypeId = await testDao.AddCardType(versionId, "Hero");
+    var cardSetId = await testDao.AddCardSet(versionId, "Characters");
+    await testDao.AddCard(versionId, cardSetId, cardTypeId, "Knight");
+    await testDao.AddCard(versionId, cardSetId, cardTypeId, "Wizard");
+
+    // WHEN
+    var response = await httpClient.GetAsync(CardTypesPath(organizationId, titleId, versionId));
+
+    // THEN
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    var cardTypes = await response.Content.ReadFromJsonAsync<List<CardTypeDto>>();
+    Assert.Equal(2, Assert.Single(Assert.IsType<List<CardTypeDto>>(cardTypes)).CardCount);
+  }
+
+  [Fact]
   public async Task FailsToGetCardTypesWithoutAuthentication()
   {
     // GIVEN
