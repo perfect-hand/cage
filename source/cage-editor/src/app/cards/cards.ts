@@ -61,6 +61,10 @@ export class Cards implements OnInit {
     const searchTerm = this.searchTerm().trim().toLowerCase();
     return this.cards().filter((card) => card.name.toLowerCase().includes(searchTerm));
   });
+  readonly filteredCardTypes = computed(() => {
+    const cardTypeIds = new Set(this.filteredCards().map((card) => card.cardTypeId));
+    return this.cardTypes().filter((cardType) => cardTypeIds.has(cardType.id));
+  });
   readonly selectedCardId = signal<string | null>(null);
   readonly selectedCards = computed(() =>
     this.cards().filter((card) => card.id === this.selectedCardId()),
