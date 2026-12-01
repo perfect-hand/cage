@@ -1,7 +1,17 @@
 <main class="content-panel">
   <section class="content-section">
-    <div class="section-header">
+    <div class="section-header section-header-actions">
       <h2>Usages@if (name()) { of {{ name() }} }</h2>
+      <button
+        mat-button
+        type="button"
+        [routerLink]="[
+          '/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(),
+          attributeId() ? 'attributes' : 'tags',
+        ]"
+      >
+        Back
+      </button>
     </div>
 
     @if (isLoading()) {
