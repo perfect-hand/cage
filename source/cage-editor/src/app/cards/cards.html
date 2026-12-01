@@ -27,15 +27,17 @@
       <div class="master-detail">
         <div class="card-master">
           <button
-            mat-button
+            mat-icon-button
             type="button"
+            aria-label="New card"
+            matTooltip="New card"
             [routerLink]="[
               '/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(),
               'card-sets', cardSetId(), 'cards', 'new',
             ]"
             [disabled]="isReadOnly() || cards().length >= maximumCards"
           >
-            New card
+            <mat-icon aria-hidden="true">add</mat-icon>
           </button>
           @if (!isReadOnly() && cards().length >= maximumCards) {
             <p>Maximum of {{ maximumCards }} cards reached.</p>
@@ -81,12 +83,14 @@
             <h3>{{ card.name }}</h3>
             @if (!isReadOnly()) {
               <button
-                mat-button
+                mat-icon-button
                 type="button"
                 (click)="deleteCard(card.id, card.name)"
                 [disabled]="isDeleting() || editor.isSubmitting()"
+                [attr.aria-label]="'Delete card ' + card.name"
+                [matTooltip]="'Delete card ' + card.name"
               >
-                Delete card
+                <mat-icon aria-hidden="true">delete</mat-icon>
               </button>
             }
             <edit-card
