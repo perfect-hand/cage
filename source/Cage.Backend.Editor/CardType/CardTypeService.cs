@@ -50,7 +50,17 @@ public class CardTypeService : VersionedTitleEntityService<CardTypeEntity>
   public async Task<List<CardTypeDto>> ReadAll(string organizationId, string titleId, string versionId, string? user)
   {
     await EnsureAccess(organizationId, titleId, versionId, user);
-    return (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId)).Select(mapper.ToDto).ToList();
+    var cardCounts = (await cardDao.QueryByTitleVersionAndAncestors(titleId, versionId))
+        .GroupBy(card => card.CardTypeId)
+        .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+    return (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
+        .Select(cardType =>
+        {
+          var dto = mapper.ToDto(cardType);
+          dto.CardCount = cardCounts.GetValueOrDefault(cardType.RowKey);
+          return dto;
+        })
+        .ToList();
   }
 
   public async Task<bool> Update(string organizationId, string titleId, string versionId, string cardTypeId, CardTypeDto dto, string? user)

@@ -88,14 +88,21 @@ export class CardSets implements OnInit {
     }
   }
 
-  async deleteCardSet(cardSetId: string, name: string): Promise<void> {
+  async deleteCardSet(cardSetId: string, name: string, cardCount: number): Promise<void> {
     if (this.isDeleting() || this.isReadOnly()) {
       return;
     }
 
     const versionId = this.versionId();
     const confirmed = await firstValueFrom(
-      this.dialog.open(ConfirmDeleteDialog, { data: { name } }).afterClosed(),
+      this.dialog
+        .open(ConfirmDeleteDialog, {
+          data: {
+            name,
+            consequence: `Deleting this card set will delete ${cardCount} card${cardCount === 1 ? '' : 's'}.`,
+          },
+        })
+        .afterClosed(),
     );
     if (!confirmed) {
       return;
