@@ -52,7 +52,7 @@
             autocomplete="off"
           />
           <div class="card-tree">
-            @for (cardType of cardTypes(); track cardType.id) {
+            @for (cardType of filteredCardTypes(); track cardType.id) {
               <details open>
                 <summary>{{ cardType.name }}</summary>
                 <ul>
