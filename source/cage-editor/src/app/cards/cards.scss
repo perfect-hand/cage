@@ -22,7 +22,14 @@
   }
 }
 
-.card-detail h3 {
-  margin: 0 0 var(--app-space-sm);
+.card-detail-header {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  margin-bottom: var(--app-space-sm);
+}
+
+.card-detail-header h3 {
+  margin: 0;
   font: var(--mat-sys-title-large);
 }

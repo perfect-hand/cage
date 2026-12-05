@@ -80,19 +80,21 @@
         </div>
         <div class="card-detail">
           @for (card of selectedCards(); track card.id) {
-            <h3>{{ card.name }}</h3>
-            @if (!isReadOnly()) {
-              <button
-                mat-icon-button
-                type="button"
-                (click)="deleteCard(card.id, card.name)"
-                [disabled]="isDeleting() || editor.isSubmitting()"
-                [attr.aria-label]="'Delete card ' + card.name"
-                [matTooltip]="'Delete card ' + card.name"
-              >
-                <mat-icon aria-hidden="true">delete</mat-icon>
-              </button>
-            }
+            <div class="card-detail-header">
+              @if (!isReadOnly()) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="deleteCard(card.id, card.name)"
+                  [disabled]="isDeleting() || editor.isSubmitting()"
+                  [attr.aria-label]="'Delete card ' + card.name"
+                  [matTooltip]="'Delete card ' + card.name"
+                >
+                  <mat-icon aria-hidden="true">delete</mat-icon>
+                </button>
+              }
+              <h3>{{ card.name }}</h3>
+            </div>
             <edit-card
               #editor
               [organizationId]="organizationId()"
