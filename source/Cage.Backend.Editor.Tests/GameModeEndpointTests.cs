@@ -17,7 +17,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
     var versionId = testDao.GetInitialVersionId(titleId);
-    var gameModeId = await testDao.AddGameMode(versionId, "Resource");
+    var gameModeId = await testDao.AddGameMode(versionId, "Classic");
     await testDao.AddGameMode(Guid.NewGuid().ToString(), "Other");
 
     // WHEN
@@ -28,7 +28,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var gameModes = await response.Content.ReadFromJsonAsync<List<GameModeDto>>();
     var gameMode = Assert.Single(Assert.IsType<List<GameModeDto>>(gameModes));
     Assert.Equal(gameModeId, gameMode.Id);
-    Assert.Equal("Resource", gameMode.Name);
+    Assert.Equal("Classic", gameMode.Name);
   }
 
 
@@ -72,13 +72,13 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var versionId = testDao.GetInitialVersionId(titleId);
 
     // WHEN
-    var response = await httpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId), new GameModeDto { Name = "Monster" });
+    var response = await httpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId), new GameModeDto { Name = "Campaign" });
 
     // THEN
     Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     var created = await response.Content.ReadFromJsonAsync<GameModeDto>();
     Assert.NotNull(created?.Id);
-    Assert.Equal("Monster", created.Name);
+    Assert.Equal("Campaign", created.Name);
     Assert.Equal($"{GameModesPath(organizationId, titleId, versionId)}/{created.Id}", response.Headers.Location?.OriginalString);
     var stored = Assert.Single(testDao.QueryGameModesByTitleVersion(versionId));
     Assert.Equal(created.Id, stored.RowKey);
@@ -117,6 +117,26 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
 
   [Fact]
+  public async Task CreatesGameModeAtMaximumCount()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    for (var i = 0; i < GameModeService.MaximumGameModesPerTitle - 1; i++)
+    {
+      await testDao.AddGameMode(versionId, $"GameMode{i}");
+    }
+
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId), new GameModeDto { Name = "Campaign" });
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    Assert.Equal(GameModeService.MaximumGameModesPerTitle, testDao.QueryGameModesByTitleVersion(versionId).Count);
+  }
+
+
+  [Fact]
   public async Task FailsToCreateMoreThanMaximumGameModesInTitle()
   {
     // GIVEN
@@ -143,7 +163,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var versionId = testDao.GetInitialVersionId(titleId);
 
     // WHEN
-    var response = await unauthorizedHttpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId), new GameModeDto { Name = "Resource" });
+    var response = await unauthorizedHttpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId), new GameModeDto { Name = "Classic" });
 
     // THEN
     Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -163,7 +183,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     // WHEN
     var response = await httpClient.PostAsJsonAsync(
         GameModesPath(foreignOrganizationId, foreignTitleId, foreignVersionId),
-        new GameModeDto { Name = "Resource" });
+        new GameModeDto { Name = "Classic" });
 
     // THEN
     Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
@@ -270,7 +290,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
     var versionId = testDao.GetInitialVersionId(titleId);
-    var gameModeId = await testDao.AddGameMode(versionId, "Resource");
+    var gameModeId = await testDao.AddGameMode(versionId, "Classic");
 
     // WHEN
     var response = await httpClient.DeleteAsync($"{GameModesPath(organizationId, titleId, versionId)}/{gameModeId}");
@@ -287,7 +307,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
     var versionId = testDao.GetInitialVersionId(titleId);
-    var gameModeId = await testDao.AddGameMode(versionId, "Resource");
+    var gameModeId = await testDao.AddGameMode(versionId, "Classic");
 
     // WHEN
     var response = await unauthorizedHttpClient.DeleteAsync($"{GameModesPath(organizationId, titleId, versionId)}/{gameModeId}");
@@ -305,7 +325,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var foreignOrganizationId = Guid.NewGuid().ToString();
     var foreignTitleId = await testDao.AddTitle(foreignOrganizationId, "Title");
     var foreignVersionId = testDao.GetInitialVersionId(foreignTitleId);
-    var gameModeId = await testDao.AddGameMode(foreignVersionId, "Resource");
+    var gameModeId = await testDao.AddGameMode(foreignVersionId, "Classic");
 
     // WHEN
     var response = await httpClient.DeleteAsync($"{GameModesPath(foreignOrganizationId, foreignTitleId, foreignVersionId)}/{gameModeId}");
@@ -323,7 +343,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
     var rootVersionId = testDao.GetInitialVersionId(titleId);
     var childVersionId = await testDao.AddVersion(titleId, "2.0", rootVersionId);
-    await testDao.AddGameMode(childVersionId, "Monster");
+    await testDao.AddGameMode(childVersionId, "Campaign");
 
     // WHEN
     var response = await httpClient.DeleteAsync(
@@ -341,7 +361,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
     var versionId = testDao.GetInitialVersionId(titleId);
-    await testDao.AddGameMode(versionId, "Resource");
+    await testDao.AddGameMode(versionId, "Classic");
 
     // WHEN
     var response = await httpClient.DeleteAsync($"/organizations/{organizationId}/titles/{titleId}");

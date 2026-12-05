@@ -3,7 +3,7 @@ import { inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { GameModeDto } from './game-modes-model';
 
-export const maximumGameModes = 100;
+export const maximumGameModes = 10;
 export const maximumGameModeNameLength = 50;
 
 @Service()

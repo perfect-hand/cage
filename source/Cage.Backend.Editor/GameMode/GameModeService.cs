@@ -4,7 +4,7 @@ namespace Cage.Backend.Editor.GameMode;
 
 public class GameModeService : VersionedTitleEntityService<GameModeEntity>
 {
-  public const int MaximumGameModesPerTitle = 100;
+  public const int MaximumGameModesPerTitle = 10;
   public const int MaximumGameModeNameLength = 50;
 
   private readonly GameModeMapper mapper = new();
