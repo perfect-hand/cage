@@ -14,6 +14,7 @@ import { AttributesService } from '../attributes/attributes-service';
 import { TagsService } from '../tags/tags-service';
 import { CardTypesService } from '../card-types/card-types-service';
 import { CardSetsService } from '../card-sets/card-sets-service';
+import { GameModesService } from '../game-modes/game-modes-service';
 import { TitleVersionDto } from './title-versions-model';
 import { TitleVersionsService } from './title-versions-service';
 
@@ -30,6 +31,7 @@ export class TitleVersionOverview implements OnInit {
   private readonly tagsService = inject(TagsService);
   private readonly cardTypesService = inject(CardTypesService);
   private readonly cardSetsService = inject(CardSetsService);
+  private readonly gameModesService = inject(GameModesService);
 
   readonly organizationId = input.required<string>();
   readonly titleId = input.required<string>();
@@ -48,6 +50,7 @@ export class TitleVersionOverview implements OnInit {
   readonly cardTypeCount = signal(0);
   readonly cardSetCount = signal(0);
   readonly cardCount = signal(0);
+  readonly gameModeCount = signal(0);
   readonly isLoading = signal(true);
   readonly notFound = signal(false);
 
@@ -70,16 +73,18 @@ export class TitleVersionOverview implements OnInit {
       }
       this.version.set(version);
 
-      const [attributes, tags, cardSets, cardTypes] = await Promise.all([
+      const [attributes, tags, cardSets, cardTypes, gameModes] = await Promise.all([
         this.attributesService.loadAttributes(this.organizationId(), this.titleId(), version.id),
         this.tagsService.loadTags(this.organizationId(), this.titleId(), version.id),
         this.cardSetsService.loadCardSets(this.organizationId(), this.titleId(), version.id),
         this.cardTypesService.loadCardTypes(this.organizationId(), this.titleId(), version.id),
+        this.gameModesService.loadGameModes(this.organizationId(), this.titleId(), version.id),
       ]);
       this.attributeCount.set(attributes.length);
       this.tagCount.set(tags.length);
       this.cardSetCount.set(cardSets.length);
       this.cardTypeCount.set(cardTypes.length);
+      this.gameModeCount.set(gameModes.length);
       this.cardCount.set(cardSets.reduce((count, cardSet) => count + cardSet.cardCount, 0));
     } catch (error) {
       console.error('Failed to load title version overview.', error);

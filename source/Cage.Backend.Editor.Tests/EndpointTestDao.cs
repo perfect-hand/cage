@@ -4,6 +4,7 @@ using Cage.Backend.Editor.Attribute;
 using Cage.Backend.Editor.CardType;
 using Cage.Backend.Editor.CardSet;
 using Cage.Backend.Editor.Card;
+using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
 using Cage.Backend.Editor.Title;
@@ -19,6 +20,7 @@ public class EndpointTestDao
   private readonly TableClient titleVersionsTableClient;
   private readonly TableClient attributesTableClient;
   private readonly TableClient tagsTableClient;
+  private readonly TableClient gameModesTableClient;
   private readonly TableClient cardTypesTableClient;
   private readonly TableClient cardSetsTableClient;
   private readonly TableClient cardsTableClient;
@@ -32,11 +34,13 @@ public class EndpointTestDao
     tableServiceClient.CreateTableIfNotExists(TitleVersionDao.TitleVersionsTableName);
     tableServiceClient.CreateTableIfNotExists(AttributeDao.AttributesTableName);
     tableServiceClient.CreateTableIfNotExists(TagDao.TagsTableName);
+    tableServiceClient.CreateTableIfNotExists(GameModeDao.GameModesTableName);
     tableServiceClient.CreateTableIfNotExists(CardTypeDao.CardTypesTableName);
     tableServiceClient.CreateTableIfNotExists(CardSetDao.CardSetsTableName);
     tableServiceClient.CreateTableIfNotExists(CardDao.CardsTableName);
     attributesTableClient = tableServiceClient.GetTableClient(AttributeDao.AttributesTableName);
     tagsTableClient = tableServiceClient.GetTableClient(TagDao.TagsTableName);
+    gameModesTableClient = tableServiceClient.GetTableClient(GameModeDao.GameModesTableName);
     cardTypesTableClient = tableServiceClient.GetTableClient(CardTypeDao.CardTypesTableName);
     cardSetsTableClient = tableServiceClient.GetTableClient(CardSetDao.CardSetsTableName);
     cardsTableClient = tableServiceClient.GetTableClient(CardDao.CardsTableName);
@@ -127,6 +131,18 @@ public class EndpointTestDao
     return tag.RowKey;
   }
 
+  public async Task<string> AddGameMode(string titleVersionId, string name)
+  {
+    var gameMode = new GameModeEntity
+    {
+      PartitionKey = titleVersionId,
+      RowKey = Guid.NewGuid().ToString(),
+      Name = name
+    };
+    await gameModesTableClient.AddEntityAsync(gameMode);
+    return gameMode.RowKey;
+  }
+
   public async Task<string> AddCardSet(string titleVersionId, string name)
   {
     var cardSet = new CardSetEntity
@@ -181,7 +197,7 @@ public class EndpointTestDao
     return card.RowKey;
   }
 
-  public async Task<string> AddVersion(string titleId, string name, string? parentVersionId = null, bool isReadOnly = false)
+  public async Task<string> AddVersion(string titleId, string name, string? parentVersionId = null, bool isReadOnly = false, bool isDeleted = false)
   {
     var version = new TitleVersionEntity
     {
@@ -189,7 +205,8 @@ public class EndpointTestDao
       RowKey = Guid.NewGuid().ToString(),
       Name = name,
       ParentVersionId = parentVersionId,
-      IsReadOnly = isReadOnly
+      IsReadOnly = isReadOnly,
+      IsDeleted = isDeleted
     };
     await titleVersionsTableClient.AddEntityAsync(version);
     return version.RowKey;
@@ -217,6 +234,11 @@ public class EndpointTestDao
   public List<TagEntity> QueryTagsByTitleVersion(string titleVersionId)
   {
     return tagsTableClient.Query<TagEntity>(entity => entity.PartitionKey == titleVersionId).ToList();
+  }
+
+  public List<GameModeEntity> QueryGameModesByTitleVersion(string titleVersionId)
+  {
+    return gameModesTableClient.Query<GameModeEntity>(entity => entity.PartitionKey == titleVersionId).ToList();
   }
 
   public List<CardTypeEntity> QueryCardTypesByTitleVersion(string titleVersionId)

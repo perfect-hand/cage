@@ -21,6 +21,22 @@
         <dt>Parent version</dt>
         <dd>{{ parentVersionName() ?? 'None' }}</dd>
 
+        <dt>Game modes</dt>
+        <dd>
+          <a
+            [routerLink]="[
+              '/organizations',
+              organizationId(),
+              'titles',
+              titleId(),
+              'versions',
+              version.id,
+              'game-modes',
+            ]"
+            >{{ gameModeCount() }}</a
+          >
+        </dd>
+
         <dt>Attributes</dt>
         <dd>
           <a

@@ -2,6 +2,7 @@ using Cage.Backend.Editor.Attribute;
 using Cage.Backend.Editor.CardType;
 using Cage.Backend.Editor.CardSet;
 using Cage.Backend.Editor.Card;
+using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.Info;
 using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
@@ -53,6 +54,7 @@ builder.Services.AddScoped<TitleVersionService>();
 builder.Services.AddScoped<AttributeService>();
 builder.Services.AddScoped<TagService>();
 builder.Services.AddScoped<CardSetService>();
+builder.Services.AddScoped<GameModeService>();
 builder.Services.AddScoped<CardTypeService>();
 builder.Services.AddScoped<CardService>();
 
@@ -91,6 +93,12 @@ organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/ta
 organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/tags", CreateVersionTag);
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/tags/{tagId}", UpdateVersionTag);
 organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/tags/{tagId}", DeleteVersionTag);
+organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes", GetAllVersionGameModes);
+organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}", GetVersionGameMode);
+organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes", CreateVersionGameMode);
+organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}", UpdateVersionGameMode);
+organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}", DeleteVersionGameMode);
+
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets", GetAllVersionCardSets);
 organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets", CreateVersionCardSet);
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets/{cardSetId}", UpdateVersionCardSet);
@@ -471,6 +479,97 @@ static async Task<IResult> DeleteVersionTag(TagService tagService, string organi
   try
   {
     return await tagService.Delete(organizationId, titleId, versionId, tagId, user)
+        ? TypedResults.NoContent()
+        : TypedResults.NotFound();
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> GetVersionGameMode(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    var gameMode = await gameModeService.Read(organizationId, titleId, versionId, gameModeId, user);
+    return gameMode is null ? TypedResults.NotFound() : TypedResults.Ok(gameMode);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+}
+
+static async Task<IResult> GetAllVersionGameModes(GameModeService gameModeService, string organizationId, string titleId, string versionId, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    return TypedResults.Ok(await gameModeService.ReadAll(organizationId, titleId, versionId, user));
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+}
+
+static async Task<IResult> CreateVersionGameMode(GameModeService gameModeService, string organizationId, string titleId, string versionId, GameModeDto dto, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    var gameMode = await gameModeService.Create(organizationId, titleId, versionId, dto, user);
+    return TypedResults.Created($"/organizations/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameMode.Id}", gameMode);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> UpdateVersionGameMode(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, GameModeDto dto, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    return await gameModeService.Update(organizationId, titleId, versionId, gameModeId, dto, user)
+        ? TypedResults.NoContent()
+        : TypedResults.NotFound();
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> DeleteVersionGameMode(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    return await gameModeService.Delete(organizationId, titleId, versionId, gameModeId, user)
         ? TypedResults.NoContent()
         : TypedResults.NotFound();
   }

@@ -73,6 +73,23 @@
                     titleId,
                     'versions',
                     versionId,
+                    'game-modes',
+                  ]"
+                  routerLinkActive="feature-button-active"
+                  ariaCurrentWhenActive="page"
+                >
+                  <mat-icon aria-hidden="true">sports_esports</mat-icon>
+                  Game Modes
+                </a>
+                <a
+                  mat-button
+                  [routerLink]="[
+                    '/organizations',
+                    organizationId,
+                    'titles',
+                    titleId,
+                    'versions',
+                    versionId,
                   ]"
                   routerLinkActive="feature-button-active"
                   [routerLinkActiveOptions]="{ exact: true }"

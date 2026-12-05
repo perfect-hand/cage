@@ -1,0 +1,58 @@
+<main class="content-panel">
+  <section class="content-section">
+    <div class="section-header"><h2>Game modes</h2></div>
+    @if (isLoading()) {
+      <div class="loading-state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        <span>Loading game modes...</span>
+      </div>
+    } @else if (notFound()) {
+      <p class="field-error" role="alert">Title version not found.</p>
+    } @else if (loadFailed()) {
+      <p class="field-error" role="alert">Could not load game modes.</p>
+    } @else {
+      <label for="game-mode-search">Search game modes</label>
+      <input id="game-mode-search" class="text-input" type="search" [value]="searchTerm()"
+        (input)="setSearchTerm($event)" autocomplete="off" aria-controls="game-mode-table" />
+      <table id="game-mode-table" class="data-table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (gameMode of filteredGameModes(); track gameMode.id) {
+            <tr>
+              <td>{{ gameMode.name }}</td>
+              <td>
+                @if (!isReadOnly()) {
+                  <button mat-icon-button type="button"
+                    [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-modes', gameMode.id, 'edit']"
+                    [attr.aria-label]="'Edit game mode ' + gameMode.name"
+                    [matTooltip]="'Edit game mode ' + gameMode.name">
+                    <mat-icon aria-hidden="true">edit</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" (click)="deleteGameMode(gameMode.id, gameMode.name)"
+                    [disabled]="isDeleting()" [attr.aria-label]="'Delete game mode ' + gameMode.name"
+                    [matTooltip]="'Delete game mode ' + gameMode.name">
+                    <mat-icon aria-hidden="true">delete</mat-icon>
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            @if (searchTerm().trim()) {
+              <tr><td colspan="2">No game modes match your search.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+      <div class="form-actions">
+        <button mat-button type="button"
+          [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-modes', 'new']"
+          [disabled]="isReadOnly() || gameModes().length >= maximumGameModes">New game mode</button>
+        @if (isReadOnly()) {
+          <span>This version is read-only.</span>
+        } @else if (gameModes().length >= maximumGameModes) {
+          <span>Maximum of {{ maximumGameModes }} game modes reached.</span>
+        }
+      </div>
+    }
+  </section>
+</main>

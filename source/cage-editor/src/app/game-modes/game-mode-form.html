@@ -1,0 +1,42 @@
+<main class="content-panel">
+  <section class="content-section">
+    <div class="section-header"><h2>{{ isEditing() ? 'Edit game mode' : 'New game mode' }}</h2></div>
+    @if (isLoading()) {
+      <div class="loading-state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        <span>Loading game mode...</span>
+      </div>
+    } @else if (notFound()) {
+      <p class="field-error" role="alert">Title version or game mode not found.</p>
+    } @else if (loadFailed()) {
+      <p class="field-error" role="alert">Could not load game mode.</p>
+    } @else if (isReadOnly()) {
+      <p>This version is read-only.</p>
+    } @else {
+      <form class="entity-form" (submit)="save(); $event.preventDefault()" novalidate>
+        <label for="game-mode-name">Game mode name</label>
+        <input id="game-mode-name" class="text-input" type="text"
+          [formField]="gameModeForm.name" autocomplete="off" />
+        @if (gameModeForm.name().touched() && gameModeForm.name().invalid()) {
+          <p class="field-error" role="alert">Enter a game mode name of at most {{ maximumGameModeNameLength }} characters.</p>
+        }
+        @if (atLimit()) {
+          <p class="field-error" role="alert">A title version can have at most {{ maximumGameModes }} game modes.</p>
+        }
+        <div class="form-actions">
+          <button mat-button type="button"
+            [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-modes']">Cancel</button>
+          <button mat-button type="submit" [disabled]="isSubmitting() || atLimit()">
+            {{ isSubmitting() ? 'Saving...' : isEditing() ? 'Save game mode' : 'Create game mode' }}
+          </button>
+        </div>
+      </form>
+    }
+    @if (!isLoading() && (notFound() || loadFailed() || isReadOnly())) {
+      <div class="form-actions">
+        <button mat-button type="button"
+          [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-modes']">Back</button>
+      </div>
+    }
+  </section>
+</main>
