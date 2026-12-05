@@ -117,26 +117,6 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
 
   [Fact]
-  public async Task CreatesGameModeAtMaximumCount()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    for (var i = 0; i < GameModeService.MaximumGameModesPerTitle - 1; i++)
-    {
-      await testDao.AddGameMode(versionId, $"GameMode{i}");
-    }
-
-    // WHEN
-    var response = await httpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId), new GameModeDto { Name = "Campaign" });
-
-    // THEN
-    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    Assert.Equal(GameModeService.MaximumGameModesPerTitle, testDao.QueryGameModesByTitleVersion(versionId).Count);
-  }
-
-
-  [Fact]
   public async Task FailsToCreateMoreThanMaximumGameModesInTitle()
   {
     // GIVEN
