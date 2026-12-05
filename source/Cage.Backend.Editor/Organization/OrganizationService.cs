@@ -1,6 +1,7 @@
 using Azure.Data.Tables;
 using Azure.Identity;
 using Cage.Backend.Editor.Attribute;
+using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.Title;
 
 namespace Cage.Backend.Editor.Organization;
@@ -15,6 +16,7 @@ public class OrganizationService
   private readonly TitleDao titleDao;
   private readonly TitleVersionDao titleVersionDao;
   private readonly AttributeDao attributeDao;
+  private readonly GameModeDao gameModeDao;
   private readonly ILogger<OrganizationService> logger;
 
   public OrganizationService(ILogger<OrganizationService> logger)
@@ -24,6 +26,7 @@ public class OrganizationService
     titleDao = new TitleDao();
     titleVersionDao = new TitleVersionDao();
     attributeDao = new AttributeDao();
+    gameModeDao = new GameModeDao();
     this.logger = logger;
   }
 
@@ -95,6 +98,7 @@ public class OrganizationService
         foreach (var version in versions)
         {
           await attributeDao.DeleteByTitleVersion(version.RowKey);
+          await gameModeDao.DeleteByTitleVersion(version.RowKey);
         }
 
         await titleVersionDao.DeleteByTitle(title.RowKey);

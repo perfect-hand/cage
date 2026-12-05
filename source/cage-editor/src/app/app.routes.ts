@@ -26,6 +26,8 @@ import { TitleVersionOverview } from './titles/title-version-overview';
 import { Organizations } from './organizations/organizations';
 import { PrivacyPolicy } from './privacy-policy/privacy-policy';
 import { Usages } from './usages/usages';
+import { GameModes } from './game-modes/game-modes';
+import { GameModeForm } from './game-modes/game-mode-form';
 
 export const routes: Routes = [
   { path: 'privacy-policy', component: PrivacyPolicy },
@@ -52,6 +54,18 @@ export const routes: Routes = [
         component: TitleVersionOverview,
       },
       { path: 'organizations/:organizationId/titles/:titleId/versions', component: TitleVersions },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-modes',
+        component: GameModes,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-modes/new',
+        component: GameModeForm,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-modes/:gameModeId/edit',
+        component: GameModeForm,
+      },
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/attributes',
         component: Attributes,

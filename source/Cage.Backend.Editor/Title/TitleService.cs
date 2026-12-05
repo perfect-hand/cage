@@ -4,6 +4,7 @@ using Cage.Backend.Editor.CardSet;
 using Cage.Backend.Editor.Card;
 using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
+using Cage.Backend.Editor.GameMode;
 
 namespace Cage.Backend.Editor.Title;
 
@@ -17,6 +18,7 @@ public class TitleService
   private readonly TitleVersionDao titleVersionDao;
   private readonly AttributeDao attributeDao;
   private readonly TagDao tagDao;
+  private readonly GameModeDao gameModeDao;
   private readonly CardTypeDao cardTypeDao;
   private readonly CardSetDao cardSetDao;
   private readonly CardDao cardDao;
@@ -30,6 +32,7 @@ public class TitleService
     titleVersionDao = new TitleVersionDao();
     attributeDao = new AttributeDao();
     tagDao = new TagDao();
+    gameModeDao = new GameModeDao();
     cardTypeDao = new CardTypeDao();
     cardSetDao = new CardSetDao();
     cardDao = new CardDao();
@@ -103,6 +106,7 @@ public class TitleService
       {
         await attributeDao.DeleteByTitleVersion(version.RowKey);
         await tagDao.DeleteByTitleVersion(version.RowKey);
+        await gameModeDao.DeleteByTitleVersion(version.RowKey);
         await cardTypeDao.DeleteByTitleVersion(version.RowKey);
         await cardSetDao.DeleteByTitleVersion(version.RowKey);
         await cardDao.DeleteByTitleVersion(version.RowKey);
