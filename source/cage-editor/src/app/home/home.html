@@ -90,6 +90,23 @@
                     titleId,
                     'versions',
                     versionId,
+                    'game-levels',
+                  ]"
+                  routerLinkActive="feature-button-active"
+                  ariaCurrentWhenActive="page"
+                >
+                  <mat-icon aria-hidden="true">layers</mat-icon>
+                  Game Levels
+                </a>
+                <a
+                  mat-button
+                  [routerLink]="[
+                    '/organizations',
+                    organizationId,
+                    'titles',
+                    titleId,
+                    'versions',
+                    versionId,
                   ]"
                   routerLinkActive="feature-button-active"
                   [routerLinkActiveOptions]="{ exact: true }"

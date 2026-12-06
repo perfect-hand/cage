@@ -1,0 +1,59 @@
+<main class="content-panel">
+  <section class="content-section">
+    <div class="section-header"><h2>Game levels</h2></div>
+    @if (isLoading()) {
+      <div class="loading-state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        <span>Loading game levels...</span>
+      </div>
+    } @else if (notFound()) {
+      <p class="field-error" role="alert">Title version not found.</p>
+    } @else if (loadFailed()) {
+      <p class="field-error" role="alert">Could not load game levels.</p>
+    } @else {
+      <label for="game-level-search">Search game levels</label>
+      <input id="game-level-search" class="text-input" type="search" [value]="searchTerm()"
+        (input)="setSearchTerm($event)" autocomplete="off" aria-controls="game-level-table" />
+      <table id="game-level-table" class="data-table">
+        <thead><tr><th scope="col">Name</th><th scope="col">Player count</th><th scope="col">Actions</th></tr></thead>
+        <tbody>
+          @for (gameLevel of filteredGameLevels(); track gameLevel.id) {
+            <tr>
+              <td>{{ gameLevel.name }}</td>
+              <td>{{ gameLevel.playerCount }}</td>
+              <td>
+                @if (!isReadOnly()) {
+                  <button mat-icon-button type="button"
+                    [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-levels', gameLevel.id, 'edit']"
+                    [attr.aria-label]="'Edit game level ' + gameLevel.name"
+                    [matTooltip]="'Edit game level ' + gameLevel.name">
+                    <mat-icon aria-hidden="true">edit</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" (click)="deleteGameLevel(gameLevel.id, gameLevel.name)"
+                    [disabled]="isDeleting()" [attr.aria-label]="'Delete game level ' + gameLevel.name"
+                    [matTooltip]="'Delete game level ' + gameLevel.name">
+                    <mat-icon aria-hidden="true">delete</mat-icon>
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            @if (searchTerm().trim()) {
+              <tr><td colspan="3">No game levels match your search.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+      <div class="form-actions">
+        <button mat-button type="button"
+          [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-levels', 'new']"
+          [disabled]="isReadOnly() || gameLevels().length >= maximumGameLevels">New game level</button>
+        @if (isReadOnly()) {
+          <span>This version is read-only.</span>
+        } @else if (gameLevels().length >= maximumGameLevels) {
+          <span>Maximum of {{ maximumGameLevels }} game levels reached.</span>
+        }
+      </div>
+    }
+  </section>
+</main>

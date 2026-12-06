@@ -1,0 +1,48 @@
+<main class="content-panel">
+  <section class="content-section">
+    <div class="section-header"><h2>{{ isEditing() ? 'Edit game level' : 'New game level' }}</h2></div>
+    @if (isLoading()) {
+      <div class="loading-state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        <span>Loading game level...</span>
+      </div>
+    } @else if (notFound()) {
+      <p class="field-error" role="alert">Title version or game level not found.</p>
+    } @else if (loadFailed()) {
+      <p class="field-error" role="alert">Could not load game level.</p>
+    } @else if (isReadOnly()) {
+      <p>This version is read-only.</p>
+    } @else {
+      <form class="entity-form" (submit)="save(); $event.preventDefault()" novalidate>
+        <label for="game-level-name">Game level name</label>
+        <input id="game-level-name" class="text-input" type="text"
+          [formField]="gameLevelForm.name" autocomplete="off" />
+        @if (gameLevelForm.name().touched() && gameLevelForm.name().invalid()) {
+          <p class="field-error" role="alert">Enter a game level name of at most {{ maximumGameLevelNameLength }} characters.</p>
+        }
+        <label for="game-level-player-count">Player count</label>
+        <input id="game-level-player-count" class="text-input" type="text" inputmode="numeric"
+          [formField]="gameLevelForm.playerCount" autocomplete="off" />
+        @if (gameLevelForm.playerCount().touched() && (gameLevelForm.playerCount().invalid() || playerCountOutOfRange())) {
+          <p class="field-error" role="alert">Enter a positive whole number of at most 2147483647.</p>
+        }
+        @if (atLimit()) {
+          <p class="field-error" role="alert">A title version can have at most {{ maximumGameLevels }} game levels.</p>
+        }
+        <div class="form-actions">
+          <button mat-button type="button"
+            [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-levels']">Cancel</button>
+          <button mat-button type="submit" [disabled]="isSubmitting() || atLimit()">
+            {{ isSubmitting() ? 'Saving...' : isEditing() ? 'Save game level' : 'Create game level' }}
+          </button>
+        </div>
+      </form>
+    }
+    @if (!isLoading() && (notFound() || loadFailed() || isReadOnly())) {
+      <div class="form-actions">
+        <button mat-button type="button"
+          [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-levels']">Back</button>
+      </div>
+    }
+  </section>
+</main>
