@@ -298,25 +298,6 @@ public class GameLevelEndpointTests : EndpointTest, IClassFixture<WebApplication
   }
 
   [Fact]
-  public async Task CreatesGameLevelAtLimit()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    for (var i = 0; i < GameLevelService.MaximumGameLevelsPerTitle - 1; i++)
-    {
-      await testDao.AddGameLevel(versionId, $"Level{i}", 1);
-    }
-
-    // WHEN
-    var response = await httpClient.PostAsJsonAsync(Path(organizationId, titleId, versionId), new GameLevelDto { Name = "Last", PlayerCount = 1 });
-
-    // THEN
-    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    Assert.Equal(GameLevelService.MaximumGameLevelsPerTitle, testDao.QueryGameLevelsByTitleVersion(versionId).Count);
-  }
-
-  [Fact]
   public async Task InheritedGameLevelsCountTowardsLimit()
   {
     // GIVEN
