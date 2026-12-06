@@ -4,7 +4,7 @@ namespace Cage.Backend.Editor.GameLevel;
 
 public class GameLevelService : VersionedTitleEntityService<GameLevelEntity>
 {
-  public const int MaximumGameLevelsPerTitle = 10;
+  public const int MaximumGameLevelsPerTitle = 100;
   public const int MaximumGameLevelNameLength = 50;
 
   private readonly GameLevelMapper mapper = new();

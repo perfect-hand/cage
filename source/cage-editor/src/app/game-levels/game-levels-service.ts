@@ -3,7 +3,7 @@ import { inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { GameLevelDto } from './game-levels-model';
 
-export const maximumGameLevels = 10;
+export const maximumGameLevels = 100;
 export const maximumGameLevelNameLength = 50;
 
 @Service()

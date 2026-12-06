@@ -34,6 +34,65 @@ public class GameLevelEndpointTests : EndpointTest, IClassFixture<WebApplication
   }
 
   [Fact]
+  public async Task ReadsGameLevel()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var id = await testDao.AddGameLevel(versionId, "Arena", 4);
+
+    // WHEN
+    var response = await httpClient.GetAsync($"{Path(organizationId, titleId, versionId)}/{id}");
+
+    // THEN
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    var dto = (await response.Content.ReadFromJsonAsync<GameLevelDto>())!;
+    Assert.Equal(id, dto.Id);
+    Assert.Equal("Arena", dto.Name);
+    Assert.Equal(4, dto.PlayerCount);
+  }
+
+  [Fact]
+  public async Task ListsGameLevels()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var id = await testDao.AddGameLevel(versionId, "Arena", 4);
+    await testDao.AddGameLevel(Guid.NewGuid().ToString(), "Other", 2);
+
+    // WHEN
+    var response = await httpClient.GetAsync(Path(organizationId, titleId, versionId));
+
+    // THEN
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    var dto = Assert.Single((await response.Content.ReadFromJsonAsync<List<GameLevelDto>>())!);
+    Assert.Equal(id, dto.Id);
+    Assert.Equal("Arena", dto.Name);
+    Assert.Equal(4, dto.PlayerCount);
+  }
+
+  [Fact]
+  public async Task UpdatesGameLevel()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var id = await testDao.AddGameLevel(versionId, "Old", 2);
+
+    // WHEN
+    var response = await httpClient.PutAsJsonAsync($"{Path(organizationId, titleId, versionId)}/{id}", new GameLevelDto { Name = "New", PlayerCount = 5 });
+
+    // THEN
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    var stored = Assert.Single(testDao.QueryGameLevelsByTitleVersion(versionId));
+    Assert.Equal(id, stored.RowKey);
+    Assert.Equal("New", stored.Name);
+    Assert.Equal(5, stored.PlayerCount);
+    Assert.False(stored.IsDeleted);
+  }
+
+  [Fact]
   public async Task ReadsInheritedGameLevel()
   {
     // GIVEN
@@ -236,6 +295,25 @@ public class GameLevelEndpointTests : EndpointTest, IClassFixture<WebApplication
     // THEN
     Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     Assert.Equal("Original", Assert.Single(testDao.QueryGameLevelsByTitleVersion(version)).Name);
+  }
+
+  [Fact]
+  public async Task CreatesGameLevelAtLimit()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    for (var i = 0; i < GameLevelService.MaximumGameLevelsPerTitle - 1; i++)
+    {
+      await testDao.AddGameLevel(versionId, $"Level{i}", 1);
+    }
+
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync(Path(organizationId, titleId, versionId), new GameLevelDto { Name = "Last", PlayerCount = 1 });
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    Assert.Equal(GameLevelService.MaximumGameLevelsPerTitle, testDao.QueryGameLevelsByTitleVersion(versionId).Count);
   }
 
   [Fact]
