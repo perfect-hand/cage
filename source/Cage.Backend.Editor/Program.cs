@@ -3,6 +3,7 @@ using Cage.Backend.Editor.CardType;
 using Cage.Backend.Editor.CardSet;
 using Cage.Backend.Editor.Card;
 using Cage.Backend.Editor.GameMode;
+using Cage.Backend.Editor.GameLevel;
 using Cage.Backend.Editor.Info;
 using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
@@ -55,6 +56,7 @@ builder.Services.AddScoped<AttributeService>();
 builder.Services.AddScoped<TagService>();
 builder.Services.AddScoped<CardSetService>();
 builder.Services.AddScoped<GameModeService>();
+builder.Services.AddScoped<GameLevelService>();
 builder.Services.AddScoped<CardTypeService>();
 builder.Services.AddScoped<CardService>();
 
@@ -98,6 +100,12 @@ organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/ga
 organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes", CreateVersionGameMode);
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}", UpdateVersionGameMode);
 organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}", DeleteVersionGameMode);
+
+organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels", GetAllVersionGameLevels);
+organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels/{gameLevelId}", GetVersionGameLevel);
+organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels", CreateVersionGameLevel);
+organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels/{gameLevelId}", UpdateVersionGameLevel);
+organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels/{gameLevelId}", DeleteVersionGameLevel);
 
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets", GetAllVersionCardSets);
 organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets", CreateVersionCardSet);
@@ -572,6 +580,90 @@ static async Task<IResult> DeleteVersionGameMode(GameModeService gameModeService
     return await gameModeService.Delete(organizationId, titleId, versionId, gameModeId, user)
         ? TypedResults.NoContent()
         : TypedResults.NotFound();
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> GetVersionGameLevel(GameLevelService service, string organizationId, string titleId, string versionId, string gameLevelId, HttpContext httpContext)
+{
+  try
+  {
+    var level = await service.Read(organizationId, titleId, versionId, gameLevelId, GetUser(httpContext));
+    return level is null ? TypedResults.NotFound() : TypedResults.Ok(level);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+}
+
+static async Task<IResult> GetAllVersionGameLevels(GameLevelService service, string organizationId, string titleId, string versionId, HttpContext httpContext)
+{
+  try
+  {
+    return TypedResults.Ok(await service.ReadAll(organizationId, titleId, versionId, GetUser(httpContext)));
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+}
+
+static async Task<IResult> CreateVersionGameLevel(GameLevelService service, string organizationId, string titleId, string versionId, GameLevelDto dto, HttpContext httpContext)
+{
+  try
+  {
+    var level = await service.Create(organizationId, titleId, versionId, dto, GetUser(httpContext));
+    return TypedResults.Created($"/organizations/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels/{level.Id}", level);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> UpdateVersionGameLevel(GameLevelService service, string organizationId, string titleId, string versionId, string gameLevelId, GameLevelDto dto, HttpContext httpContext)
+{
+  try
+  {
+    return await service.Update(organizationId, titleId, versionId, gameLevelId, dto, GetUser(httpContext))
+        ? TypedResults.NoContent() : TypedResults.NotFound();
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> DeleteVersionGameLevel(GameLevelService service, string organizationId, string titleId, string versionId, string gameLevelId, HttpContext httpContext)
+{
+  try
+  {
+    return await service.Delete(organizationId, titleId, versionId, gameLevelId, GetUser(httpContext))
+        ? TypedResults.NoContent() : TypedResults.NotFound();
   }
   catch (UnauthorizedAccessException)
   {

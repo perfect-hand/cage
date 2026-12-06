@@ -28,6 +28,8 @@ import { PrivacyPolicy } from './privacy-policy/privacy-policy';
 import { Usages } from './usages/usages';
 import { GameModes } from './game-modes/game-modes';
 import { GameModeForm } from './game-modes/game-mode-form';
+import { GameLevels } from './game-levels/game-levels';
+import { GameLevelForm } from './game-levels/game-level-form';
 
 export const routes: Routes = [
   { path: 'privacy-policy', component: PrivacyPolicy },
@@ -65,6 +67,18 @@ export const routes: Routes = [
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-modes/:gameModeId/edit',
         component: GameModeForm,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-levels',
+        component: GameLevels,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-levels/new',
+        component: GameLevelForm,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-levels/:gameLevelId/edit',
+        component: GameLevelForm,
       },
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/attributes',
