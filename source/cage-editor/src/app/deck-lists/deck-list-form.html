@@ -20,7 +20,7 @@
       @if (isReadOnly()) {
         <p>This version is read-only.</p>
       }
-      @if (isEditing() && !deckListIsValid()) {
+      @if (isEditing() && hasUnavailableCards()) {
         <p class="field-error" role="alert">
           This deck list contains cards unavailable in this version. Remove those cards before
           saving.
@@ -121,11 +121,6 @@
         @if (hasInvalidCounts()) {
           <p class="field-error" role="alert">
             Each card count must be a whole number between 1 and {{ maximumDeckListCardCount }}.
-          </p>
-        }
-        @if (hasUnavailableCards()) {
-          <p class="field-error" role="alert">
-            Remove cards that are unavailable in this title version before saving.
           </p>
         }
         @if (atLimit()) {

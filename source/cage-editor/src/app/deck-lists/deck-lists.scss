@@ -14,9 +14,10 @@
   }
 }
 
-.deck-list-cards {
-  margin: 0;
-  padding-left: var(--app-space-lg);
+.deck-list-name {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
 }
 
 .deck-list-actions {
@@ -26,7 +27,9 @@
 }
 
 .invalid-state {
-  display: block;
   color: var(--mat-sys-error);
-  font: var(--mat-sys-body-small);
+}
+
+.invalid-state-placeholder {
+  visibility: hidden;
 }

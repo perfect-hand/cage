@@ -14,7 +14,6 @@ import { firstValueFrom } from 'rxjs';
 import { AttributeDto } from '../attributes/attributes-model';
 import { AttributesService } from '../attributes/attributes-service';
 import { CardSetsService } from '../card-sets/card-sets-service';
-import { DeckListsService } from '../deck-lists/deck-lists-service';
 import { CardTypeDto, TypedValueDto } from '../card-types/card-types-model';
 import {
   formatAttributeValue,
@@ -49,7 +48,6 @@ export class EditCard implements OnInit {
   private readonly attributesService = inject(AttributesService);
   private readonly tagsService = inject(TagsService);
   private readonly cardSetsService = inject(CardSetsService);
-  private readonly deckListsService = inject(DeckListsService);
   private readonly cardTypesService = inject(CardTypesService);
   private readonly cardsService = inject(CardsService);
   private readonly versionsService = inject(TitleVersionsService);
@@ -134,7 +132,6 @@ export class EditCard implements OnInit {
           : card,
       );
       this.cardsService.setCards(this.titleId(), versionId, cardSetId, cards);
-      this.deckListsService.invalidateDeckListsForVersion(this.titleId(), versionId);
     } catch (error) {
       console.error('Failed to update card.', error);
       this.errorMessage.set(error instanceof Error ? error.message : 'Failed to update card.');

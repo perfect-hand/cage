@@ -26,7 +26,6 @@
         <thead>
           <tr>
             <th scope="col">Name</th>
-            <th scope="col">Cards</th>
             <th scope="col">Actions</th>
           </tr>
         </thead>
@@ -34,23 +33,22 @@
           @for (deckList of filteredDeckLists(); track deckList.id) {
             <tr>
               <td>
-                {{ deckList.name }}
-                @if (!deckList.isValid) {
-                  <span class="invalid-state">Invalid for this version</span>
-                }
-              </td>
-              <td>
-                @if (deckList.cards.length) {
-                  <ul class="deck-list-cards">
-                    @for (card of deckList.cards; track card.cardId) {
-                      <li>
-                        {{ cardNames().get(card.cardId) ?? 'Unavailable card' }} × {{ card.count }}
-                      </li>
-                    }
-                  </ul>
-                } @else {
-                  No cards
-                }
+                <div class="deck-list-name">
+                  @if (!deckList.isValid) {
+                    <mat-icon
+                      class="invalid-state"
+                      role="img"
+                      aria-label="This deck list is invalid for this version"
+                      matTooltip="This deck list is invalid for this version"
+                      >warning</mat-icon
+                    >
+                  } @else {
+                    <mat-icon class="invalid-state-placeholder" aria-hidden="true"
+                      >warning</mat-icon
+                    >
+                  }
+                  <span>{{ deckList.name }}</span>
+                </div>
               </td>
               <td>
                 <div class="deck-list-actions">
@@ -91,7 +89,7 @@
           } @empty {
             @if (searchTerm().trim()) {
               <tr>
-                <td colspan="3">No deck lists match your search.</td>
+                <td colspan="2">No deck lists match your search.</td>
               </tr>
             }
           }

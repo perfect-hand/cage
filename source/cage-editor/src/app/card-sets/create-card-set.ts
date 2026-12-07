@@ -4,7 +4,6 @@ import { form, FormField, maxLength, pattern, required } from '@angular/forms/si
 import { MatButtonModule } from '@angular/material/button';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { DeckListsService } from '../deck-lists/deck-lists-service';
 import { maximumCardSets } from './card-sets';
 import { CardSetDto, CardSetRequestDto } from './card-sets-model';
 import { CardSetsService } from './card-sets-service';
@@ -20,7 +19,6 @@ export class CreateCardSet {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly cardSetsService = inject(CardSetsService);
-  private readonly deckListsService = inject(DeckListsService);
 
   readonly organizationId = input.required<string>();
   readonly titleId = input.required<string>();
@@ -61,7 +59,6 @@ export class CreateCardSet {
         ),
       );
       this.cardSetsService.setCardSets(this.titleId(), versionId, [...cardSets, createdCardSet]);
-      this.deckListsService.invalidateDeckListsForVersion(this.titleId(), versionId);
       await this.router.navigate([
         '/organizations',
         this.organizationId(),

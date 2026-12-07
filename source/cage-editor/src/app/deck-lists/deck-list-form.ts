@@ -55,7 +55,6 @@ export class DeckListForm implements OnInit {
   readonly saveError = signal('');
   readonly availableCards = signal<DeckListCardOptionDto[]>([]);
   readonly cards = signal<DeckListCardDto[]>([]);
-  readonly deckListIsValid = signal(true);
   readonly selectedCardId = signal('');
   readonly model = signal({ name: '' });
   readonly deckListForm = form(this.model, (path) => {
@@ -234,7 +233,6 @@ export class DeckListForm implements OnInit {
         }
         this.model.set({ name: deckList.name });
         this.cards.set(deckList.cards.map((card) => ({ ...card })));
-        this.deckListIsValid.set(deckList.isValid);
       }
     } catch (error) {
       console.error('Failed to load deck list.', error);

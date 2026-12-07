@@ -17,7 +17,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDeleteDialog } from '../confirm-delete-dialog';
 import { TitleVersionsService } from '../titles/title-versions-service';
-import { DeckListCardOptionDto, DeckListDto } from './deck-lists-model';
+import { DeckListDto } from './deck-lists-model';
 import { DeckListsService, maximumDeckLists } from './deck-lists-service';
 
 @Component({
@@ -37,7 +37,6 @@ export class DeckLists implements OnInit {
   readonly titleId = input.required<string>();
   readonly versionId = input.required<string>();
   readonly deckLists = signal<DeckListDto[]>([]);
-  readonly cardOptions = signal<DeckListCardOptionDto[]>([]);
   readonly searchTerm = signal('');
   readonly filteredDeckLists = computed(() => {
     const searchTerm = this.searchTerm().trim().toLowerCase();
@@ -48,9 +47,6 @@ export class DeckLists implements OnInit {
   readonly isReadOnly = signal(false);
   readonly notFound = signal(false);
   readonly maximumDeckLists = maximumDeckLists;
-  readonly cardNames = computed(
-    () => new Map(this.cardOptions().map((card) => [card.id, card.name])),
-  );
 
   ngOnInit(): void {
     void this.loadDeckLists();
@@ -92,14 +88,9 @@ export class DeckLists implements OnInit {
   private async loadDeckLists(): Promise<void> {
     this.isLoading.set(true);
     try {
-      const [versions, deckLists, cardOptions] = await Promise.all([
+      const [versions, deckLists] = await Promise.all([
         this.versionsService.loadVersions(this.organizationId(), this.titleId()),
         this.deckListsService.loadDeckLists(
-          this.organizationId(),
-          this.titleId(),
-          this.versionId(),
-        ),
-        this.deckListsService.loadCardOptions(
           this.organizationId(),
           this.titleId(),
           this.versionId(),
@@ -113,7 +104,6 @@ export class DeckLists implements OnInit {
 
       this.isReadOnly.set(version.isReadOnly);
       this.deckLists.set(deckLists);
-      this.cardOptions.set(cardOptions);
     } catch (error) {
       console.error('Failed to load deck lists.', error);
       this.deckLists.set([]);

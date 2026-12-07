@@ -6,7 +6,6 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CardSetsService } from '../card-sets/card-sets-service';
-import { DeckListsService } from '../deck-lists/deck-lists-service';
 import { CardTypeDto } from '../card-types/card-types-model';
 import { CardTypesService } from '../card-types/card-types-service';
 import { TitleVersionsService } from '../titles/title-versions-service';
@@ -30,7 +29,6 @@ export class CreateCard implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly cardSetsService = inject(CardSetsService);
-  private readonly deckListsService = inject(DeckListsService);
   private readonly cardTypesService = inject(CardTypesService);
   private readonly cardsService = inject(CardsService);
   private readonly versionsService = inject(TitleVersionsService);
@@ -123,7 +121,6 @@ export class CreateCard implements OnInit {
       );
       this.cardsService.setCards(this.titleId(), versionId, cardSetId, [...cards, card]);
       this.cardSetsService.setCardCount(this.titleId(), versionId, cardSetId, cards.length + 1);
-      this.deckListsService.invalidateDeckListsForVersion(this.titleId(), versionId);
       await this.router.navigate(this.cardsPath());
     } catch (error) {
       console.error('Failed to create card.', error);

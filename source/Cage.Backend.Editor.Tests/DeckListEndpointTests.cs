@@ -363,6 +363,37 @@ public class DeckListEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     Assert.Contains(testDao.QueryDeckListsByTitleVersion(childVersionId), deckList => deckList.RowKey == deckListId && deckList.IsDeleted);
   }
 
+  [Fact]
+  public async Task DeletingDeckListInParentPreservesChildVersionSnapshot()
+  {
+    // GIVEN
+    var (organizationId, titleId, parentVersionId, _, cardId) = await AddTitleVersionAndCard();
+    var deckListId = await testDao.AddDeckList(
+        parentVersionId,
+        "Starter",
+        [new DeckListCardDto { CardId = cardId, Count = 2 }]);
+    var childVersionId = await testDao.AddVersion(titleId, "2", parentVersionId);
+
+    // WHEN
+    var response = await httpClient.DeleteAsync(
+        $"{DeckListsPath(organizationId, titleId, parentVersionId)}/{deckListId}");
+
+    // THEN
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    Assert.Empty(testDao.QueryDeckListsByTitleVersion(parentVersionId));
+    var childResponse = await httpClient.GetAsync(
+        DeckListsPath(organizationId, titleId, childVersionId));
+    Assert.Equal(HttpStatusCode.OK, childResponse.StatusCode);
+    var childDeckList = Assert.Single(
+        (await childResponse.Content.ReadFromJsonAsync<List<DeckListDto>>())!);
+    Assert.Equal(deckListId, childDeckList.Id);
+    Assert.True(childDeckList.IsValid);
+    Assert.Equal(2, Assert.Single(childDeckList.Cards).Count);
+    var childSnapshot = Assert.Single(testDao.QueryDeckListsByTitleVersion(childVersionId));
+    Assert.Equal(deckListId, childSnapshot.RowKey);
+    Assert.False(childSnapshot.IsDeleted);
+  }
+
   [Theory]
   [InlineData("list")]
   [InlineData("read")]
