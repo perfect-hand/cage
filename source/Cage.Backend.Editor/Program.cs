@@ -2,6 +2,7 @@ using Cage.Backend.Editor.Attribute;
 using Cage.Backend.Editor.CardType;
 using Cage.Backend.Editor.CardSet;
 using Cage.Backend.Editor.Card;
+using Cage.Backend.Editor.DeckList;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.GameLevel;
 using Cage.Backend.Editor.Info;
@@ -59,6 +60,7 @@ builder.Services.AddScoped<GameModeService>();
 builder.Services.AddScoped<GameLevelService>();
 builder.Services.AddScoped<CardTypeService>();
 builder.Services.AddScoped<CardService>();
+builder.Services.AddScoped<DeckListService>();
 
 var app = builder.Build();
 app.UseHttpsRedirection();
@@ -111,6 +113,11 @@ organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/ca
 organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets", CreateVersionCardSet);
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets/{cardSetId}", UpdateVersionCardSet);
 organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets/{cardSetId}", DeleteVersionCardSet);
+organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/deck-lists", GetAllVersionDeckLists);
+organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/deck-lists/{deckListId}", GetVersionDeckList);
+organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/deck-lists", CreateVersionDeckList);
+organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/deck-lists/{deckListId}", UpdateVersionDeckList);
+organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/deck-lists/{deckListId}", DeleteVersionDeckList);
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets/{cardSetId}/cards", GetAllCards);
 organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets/{cardSetId}/cards", CreateCard);
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/card-sets/{cardSetId}/cards/{cardId}", UpdateCard);
@@ -739,6 +746,92 @@ static async Task<IResult> DeleteVersionCardSet(CardSetService cardSetService, s
   try
   {
     return await cardSetService.Delete(organizationId, titleId, versionId, cardSetId, user)
+        ? TypedResults.NoContent()
+        : TypedResults.NotFound();
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> GetAllVersionDeckLists(DeckListService service, string organizationId, string titleId, string versionId, HttpContext httpContext)
+{
+  try
+  {
+    return TypedResults.Ok(await service.ReadAll(organizationId, titleId, versionId, GetUser(httpContext)));
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+}
+
+static async Task<IResult> GetVersionDeckList(DeckListService service, string organizationId, string titleId, string versionId, string deckListId, HttpContext httpContext)
+{
+  try
+  {
+    var deckList = await service.Read(organizationId, titleId, versionId, deckListId, GetUser(httpContext));
+    return deckList is null ? TypedResults.NotFound() : TypedResults.Ok(deckList);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+}
+
+static async Task<IResult> CreateVersionDeckList(DeckListService service, string organizationId, string titleId, string versionId, DeckListDto dto, HttpContext httpContext)
+{
+  try
+  {
+    var deckList = await service.Create(organizationId, titleId, versionId, dto, GetUser(httpContext));
+    return TypedResults.Created($"/organizations/{organizationId}/titles/{titleId}/versions/{versionId}/deck-lists/{deckList.Id}", deckList);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> UpdateVersionDeckList(DeckListService service, string organizationId, string titleId, string versionId, string deckListId, DeckListDto dto, HttpContext httpContext)
+{
+  try
+  {
+    return await service.Update(organizationId, titleId, versionId, deckListId, dto, GetUser(httpContext))
+        ? TypedResults.NoContent()
+        : TypedResults.NotFound();
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> DeleteVersionDeckList(DeckListService service, string organizationId, string titleId, string versionId, string deckListId, HttpContext httpContext)
+{
+  try
+  {
+    return await service.Delete(organizationId, titleId, versionId, deckListId, GetUser(httpContext))
         ? TypedResults.NoContent()
         : TypedResults.NotFound();
   }

@@ -1,0 +1,32 @@
+:host {
+  display: block;
+}
+
+.deck-list-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+
+  th,
+  td {
+    padding: var(--app-space-sm) var(--app-space-md);
+    border-bottom: 1px solid var(--app-outline-subtle);
+  }
+}
+
+.deck-list-cards {
+  margin: 0;
+  padding-left: var(--app-space-lg);
+}
+
+.deck-list-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: var(--app-space-xs);
+}
+
+.invalid-state {
+  display: block;
+  color: var(--mat-sys-error);
+  font: var(--mat-sys-body-small);
+}

@@ -1,0 +1,163 @@
+<main class="content-panel">
+  <section class="content-section">
+    <div class="section-header">
+      <h2>{{ isEditing() ? 'Edit deck list' : 'New deck list' }}</h2>
+    </div>
+
+    @if (isLoading()) {
+      <div class="loading-state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        <span>Loading deck list...</span>
+      </div>
+    } @else if (notFound()) {
+      <p class="field-error" role="alert">
+        {{ isEditing() ? 'Deck list or title version not found.' : 'Title version not found.' }}
+      </p>
+      <div class="form-actions">
+        <button mat-button type="button" [routerLink]="listRoute()">Back</button>
+      </div>
+    } @else {
+      @if (isReadOnly()) {
+        <p>This version is read-only.</p>
+      }
+      @if (isEditing() && !deckListIsValid()) {
+        <p class="field-error" role="alert">
+          This deck list contains cards unavailable in this version. Remove those cards before
+          saving.
+        </p>
+      }
+      <form (submit)="saveDeckList(); $event.preventDefault()" novalidate>
+        <label for="deck-list-name">Deck list name</label>
+        @if (isReadOnly()) {
+          <input
+            id="deck-list-name"
+            class="text-input"
+            type="text"
+            [value]="model().name"
+            readonly
+          />
+        } @else {
+          <input
+            id="deck-list-name"
+            class="text-input"
+            type="text"
+            [formField]="deckListForm.name"
+            autocomplete="off"
+          />
+        }
+        @if (deckListForm.name().touched() && deckListForm.name().invalid()) {
+          <p class="field-error" role="alert">Enter a deck list name of at most 50 characters.</p>
+        }
+
+        <h3>Cards</h3>
+        @if (cards().length) {
+          <div class="deck-list-form-cards">
+            @for (card of cards(); track card.cardId) {
+              <div class="deck-list-form-card">
+                <div>
+                  <strong>{{ cardName(card.cardId) }}</strong>
+                  @if (cardSetName(card.cardId); as cardSetName) {
+                    <span class="card-set-name">{{ cardSetName }}</span>
+                  }
+                </div>
+                <label [for]="'count-' + card.cardId">Count</label>
+                <input
+                  [id]="'count-' + card.cardId"
+                  class="text-input count-input"
+                  type="number"
+                  min="1"
+                  max="2147483647"
+                  step="1"
+                  required
+                  [value]="card.count"
+                  (input)="setCardCount(card.cardId, $event)"
+                  [disabled]="isReadOnly()"
+                />
+                <button
+                  mat-button
+                  type="button"
+                  (click)="removeCard(card.cardId)"
+                  [disabled]="isReadOnly()"
+                >
+                  Remove
+                </button>
+              </div>
+            }
+          </div>
+        } @else {
+          <p>No cards added.</p>
+        }
+
+        @if (!isReadOnly() && availableCardOptions().length) {
+          <div class="add-card">
+            <label for="add-card-select">Add card</label>
+            <select
+              id="add-card-select"
+              class="text-input"
+              [value]="selectedCardId()"
+              (change)="selectCard($event)"
+            >
+              <option value="">Select a card</option>
+              @for (card of availableCardOptions(); track card.id) {
+                <option [value]="card.id">{{ card.name }} ({{ card.cardSetName }})</option>
+              }
+            </select>
+            <button
+              mat-button
+              type="button"
+              (click)="addCard()"
+              [disabled]="!selectedCardId() || cards().length >= maximumCardsPerDeckList"
+            >
+              Add card
+            </button>
+          </div>
+        } @else if (!isReadOnly() && !availableCards().length) {
+          <p>There are no cards available in this title version.</p>
+        }
+
+        @if (cards().length >= maximumCardsPerDeckList) {
+          <p>Maximum of {{ maximumCardsPerDeckList }} distinct cards per deck list reached.</p>
+        }
+        @if (hasInvalidCounts()) {
+          <p class="field-error" role="alert">
+            Each card count must be a whole number between 1 and {{ maximumDeckListCardCount }}.
+          </p>
+        }
+        @if (hasUnavailableCards()) {
+          <p class="field-error" role="alert">
+            Remove cards that are unavailable in this title version before saving.
+          </p>
+        }
+        @if (atLimit()) {
+          <p class="field-error" role="alert">
+            A title can have at most {{ maximumDeckLists }} deck lists.
+          </p>
+        }
+        @if (saveError()) {
+          <p class="field-error" role="alert">{{ saveError() }}</p>
+        }
+
+        <div class="form-actions">
+          <button mat-button type="button" [routerLink]="listRoute()">Cancel</button>
+          @if (!isReadOnly()) {
+            <button
+              mat-button
+              type="submit"
+              [disabled]="
+                isSubmitting() ||
+                atLimit() ||
+                hasInvalidCounts() ||
+                hasUnavailableCards() ||
+                cards().length > maximumCardsPerDeckList
+              "
+            >
+              {{
+                isSubmitting() ? 'Saving...' : isEditing() ? 'Save deck list' : 'Create deck list'
+              }}
+            </button>
+          }
+        </div>
+      </form>
+    }
+  </section>
+</main>

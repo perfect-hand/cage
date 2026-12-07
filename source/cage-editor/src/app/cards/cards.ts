@@ -17,6 +17,7 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CardSetDto } from '../card-sets/card-sets-model';
 import { CardSetsService } from '../card-sets/card-sets-service';
+import { DeckListsService } from '../deck-lists/deck-lists-service';
 import { CardTypeDto } from '../card-types/card-types-model';
 import { CardTypesService } from '../card-types/card-types-service';
 import { ConfirmDeleteDialog } from '../confirm-delete-dialog';
@@ -45,6 +46,7 @@ export class Cards implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly dialog = inject(MatDialog);
   private readonly cardSetsService = inject(CardSetsService);
+  private readonly deckListsService = inject(DeckListsService);
   private readonly cardTypesService = inject(CardTypesService);
   private readonly cardsService = inject(CardsService);
   private readonly versionsService = inject(TitleVersionsService);
@@ -91,7 +93,14 @@ export class Cards implements OnInit {
     const versionId = this.versionId();
     const cardSetId = this.cardSetId();
     const confirmed = await firstValueFrom(
-      this.dialog.open(ConfirmDeleteDialog, { data: { name } }).afterClosed(),
+      this.dialog
+        .open(ConfirmDeleteDialog, {
+          data: {
+            name,
+            consequence: 'Deck lists containing this card will be marked invalid for this version.',
+          },
+        })
+        .afterClosed(),
     );
     if (!confirmed) {
       return;
@@ -113,6 +122,7 @@ export class Cards implements OnInit {
       }
       this.cardsService.setCards(this.titleId(), versionId, cardSetId, cards);
       this.cardSetsService.setCardCount(this.titleId(), versionId, cardSetId, cards.length);
+      this.deckListsService.invalidateDeckListsForVersion(this.titleId(), versionId);
     } catch (error) {
       console.error('Failed to delete card.', error);
     } finally {

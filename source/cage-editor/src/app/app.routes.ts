@@ -30,6 +30,8 @@ import { GameModes } from './game-modes/game-modes';
 import { GameModeForm } from './game-modes/game-mode-form';
 import { GameLevels } from './game-levels/game-levels';
 import { GameLevelForm } from './game-levels/game-level-form';
+import { DeckLists } from './deck-lists/deck-lists';
+import { DeckListForm } from './deck-lists/deck-list-form';
 
 export const routes: Routes = [
   { path: 'privacy-policy', component: PrivacyPolicy },
@@ -50,6 +52,18 @@ export const routes: Routes = [
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/edit',
         component: EditTitleVersion,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/deck-lists',
+        component: DeckLists,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/deck-lists/new',
+        component: DeckListForm,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/deck-lists/:deckListId/edit',
+        component: DeckListForm,
       },
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId',
@@ -134,7 +148,8 @@ export const routes: Routes = [
       },
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/card-sets/:cardSetId/cards/:cardId/edit',
-        redirectTo: '/organizations/:organizationId/titles/:titleId/versions/:versionId/card-sets/:cardSetId/cards',
+        redirectTo:
+          '/organizations/:organizationId/titles/:titleId/versions/:versionId/card-sets/:cardSetId/cards',
       },
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/card-types',
