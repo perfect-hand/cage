@@ -3,6 +3,7 @@ using Azure.Identity;
 using Cage.Backend.Editor.Attribute;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.GameLevel;
+using Cage.Backend.Editor.DeckList;
 using Cage.Backend.Editor.Title;
 
 namespace Cage.Backend.Editor.Organization;
@@ -19,6 +20,7 @@ public class OrganizationService
   private readonly AttributeDao attributeDao;
   private readonly GameModeDao gameModeDao;
   private readonly GameLevelDao gameLevelDao;
+  private readonly DeckListDao deckListDao;
   private readonly ILogger<OrganizationService> logger;
 
   public OrganizationService(ILogger<OrganizationService> logger)
@@ -30,6 +32,7 @@ public class OrganizationService
     attributeDao = new AttributeDao();
     gameModeDao = new GameModeDao();
     gameLevelDao = new GameLevelDao();
+    deckListDao = new DeckListDao();
     this.logger = logger;
   }
 
@@ -103,6 +106,7 @@ public class OrganizationService
           await attributeDao.DeleteByTitleVersion(version.RowKey);
           await gameModeDao.DeleteByTitleVersion(version.RowKey);
           await gameLevelDao.DeleteByTitleVersion(version.RowKey);
+          await deckListDao.DeleteByTitleVersion(version.RowKey);
         }
 
         await titleVersionDao.DeleteByTitle(title.RowKey);

@@ -6,6 +6,7 @@ using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.GameLevel;
+using Cage.Backend.Editor.DeckList;
 
 namespace Cage.Backend.Editor.Title;
 
@@ -25,6 +26,7 @@ public class TitleVersionService
   private readonly CardTypeDao cardTypeDao = new();
   private readonly CardSetDao cardSetDao = new();
   private readonly CardDao cardDao = new();
+  private readonly DeckListDao deckListDao = new();
   private readonly OrganizationDao organizationDao = new();
   private readonly ILogger<TitleVersionService> logger;
 
@@ -127,6 +129,7 @@ public class TitleVersionService
       await cardTypeDao.DeleteByTitleVersion(versionId);
       await cardSetDao.DeleteByTitleVersion(versionId);
       await cardDao.DeleteByTitleVersion(versionId);
+      await deckListDao.DeleteByTitleVersion(versionId);
       await titleVersionDao.Delete(titleId, versionId);
       await PruneDeletedAncestors(titleId, parentVersionId);
     }
@@ -159,6 +162,7 @@ public class TitleVersionService
       await cardTypeDao.DeleteByTitleVersion(versionId);
       await cardSetDao.DeleteByTitleVersion(versionId);
       await cardDao.DeleteByTitleVersion(versionId);
+      await deckListDao.DeleteByTitleVersion(versionId);
       await titleVersionDao.Delete(titleId, versionId);
       logger.LogInformation("Deleted version {} storage pruned from title {}.", versionId, titleId);
       versionId = parentVersionId;

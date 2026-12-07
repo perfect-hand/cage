@@ -4,6 +4,7 @@ using Cage.Backend.Editor.Attribute;
 using Cage.Backend.Editor.CardType;
 using Cage.Backend.Editor.CardSet;
 using Cage.Backend.Editor.Card;
+using Cage.Backend.Editor.DeckList;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.GameLevel;
 using Cage.Backend.Editor.Organization;
@@ -26,6 +27,7 @@ public class EndpointTestDao
   private readonly TableClient cardTypesTableClient;
   private readonly TableClient cardSetsTableClient;
   private readonly TableClient cardsTableClient;
+  private readonly TableClient deckListsTableClient;
 
   public EndpointTestDao(string connectionString)
   {
@@ -41,6 +43,7 @@ public class EndpointTestDao
     tableServiceClient.CreateTableIfNotExists(CardTypeDao.CardTypesTableName);
     tableServiceClient.CreateTableIfNotExists(CardSetDao.CardSetsTableName);
     tableServiceClient.CreateTableIfNotExists(CardDao.CardsTableName);
+    tableServiceClient.CreateTableIfNotExists(DeckListDao.DeckListsTableName);
     attributesTableClient = tableServiceClient.GetTableClient(AttributeDao.AttributesTableName);
     tagsTableClient = tableServiceClient.GetTableClient(TagDao.TagsTableName);
     gameModesTableClient = tableServiceClient.GetTableClient(GameModeDao.GameModesTableName);
@@ -48,6 +51,7 @@ public class EndpointTestDao
     cardTypesTableClient = tableServiceClient.GetTableClient(CardTypeDao.CardTypesTableName);
     cardSetsTableClient = tableServiceClient.GetTableClient(CardSetDao.CardSetsTableName);
     cardsTableClient = tableServiceClient.GetTableClient(CardDao.CardsTableName);
+    deckListsTableClient = tableServiceClient.GetTableClient(DeckListDao.DeckListsTableName);
     organizationsTableClient = tableServiceClient.GetTableClient(OrganizationDao.OrganizationsTableName);
     usersInOrganizationTableClient = tableServiceClient.GetTableClient(OrganizationDao.UsersInOrganizationTableName);
     titlesTableClient = tableServiceClient.GetTableClient(TitleDao.TitlesTableName);
@@ -214,6 +218,32 @@ public class EndpointTestDao
     return card.RowKey;
   }
 
+  public async Task AddCardSnapshot(string titleVersionId, string cardId, string cardSetId, string cardTypeId, string name, bool isDeleted = false)
+  {
+    await cardsTableClient.AddEntityAsync(new CardEntity
+    {
+      PartitionKey = titleVersionId,
+      RowKey = cardId,
+      Name = name,
+      CardSetId = cardSetId,
+      CardTypeId = cardTypeId,
+      IsDeleted = isDeleted
+    });
+  }
+
+  public async Task<string> AddDeckList(string titleVersionId, string name, List<DeckListCardDto>? cards = null)
+  {
+    var deckList = new DeckListEntity
+    {
+      PartitionKey = titleVersionId,
+      RowKey = Guid.NewGuid().ToString(),
+      Name = name,
+      CardsJson = JsonSerializer.Serialize(cards ?? new List<DeckListCardDto>())
+    };
+    await deckListsTableClient.AddEntityAsync(deckList);
+    return deckList.RowKey;
+  }
+
   public async Task<string> AddVersion(string titleId, string name, string? parentVersionId = null, bool isReadOnly = false, bool isDeleted = false)
   {
     var version = new TitleVersionEntity
@@ -276,6 +306,11 @@ public class EndpointTestDao
   public List<CardEntity> QueryCardsByTitleVersion(string titleVersionId)
   {
     return cardsTableClient.Query<CardEntity>(entity => entity.PartitionKey == titleVersionId).ToList();
+  }
+
+  public List<DeckListEntity> QueryDeckListsByTitleVersion(string titleVersionId)
+  {
+    return deckListsTableClient.Query<DeckListEntity>(entity => entity.PartitionKey == titleVersionId).ToList();
   }
 
   public List<TitleEntity> QueryTitlesByOrganization(string organizationId)

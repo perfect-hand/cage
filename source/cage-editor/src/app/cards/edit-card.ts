@@ -38,11 +38,7 @@ interface CardFormModel {
 
 @Component({
   selector: 'edit-card',
-  imports: [
-    EntityValuesEditorComponent,
-    MatButtonModule,
-    MatProgressSpinnerModule,
-  ],
+  imports: [EntityValuesEditorComponent, MatButtonModule, MatProgressSpinnerModule],
   templateUrl: './edit-card.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './card-form.scss',

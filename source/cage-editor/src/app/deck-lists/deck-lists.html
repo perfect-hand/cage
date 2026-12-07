@@ -1,0 +1,125 @@
+<main class="content-panel">
+  <section class="content-section">
+    <div class="section-header">
+      <h2>Deck Lists</h2>
+    </div>
+
+    @if (isLoading()) {
+      <div class="loading-state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        <span>Loading deck lists...</span>
+      </div>
+    } @else if (notFound()) {
+      <p class="field-error" role="alert">Title version not found.</p>
+    } @else {
+      <label for="deck-list-search">Search deck lists</label>
+      <input
+        id="deck-list-search"
+        class="text-input"
+        type="search"
+        [value]="searchTerm()"
+        (input)="setSearchTerm($event)"
+        autocomplete="off"
+        aria-controls="deck-list-table"
+      />
+      <table id="deck-list-table" class="deck-list-table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (deckList of filteredDeckLists(); track deckList.id) {
+            <tr>
+              <td>
+                <div class="deck-list-name">
+                  @if (!deckList.isValid) {
+                    <mat-icon
+                      class="invalid-state"
+                      role="img"
+                      aria-label="This deck list is invalid for this version"
+                      matTooltip="This deck list is invalid for this version"
+                      >warning</mat-icon
+                    >
+                  } @else {
+                    <mat-icon class="invalid-state-placeholder" aria-hidden="true"
+                      >warning</mat-icon
+                    >
+                  }
+                  <span>{{ deckList.name }}</span>
+                </div>
+              </td>
+              <td>
+                <div class="deck-list-actions">
+                  @if (!isReadOnly()) {
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [routerLink]="[
+                        '/organizations',
+                        organizationId(),
+                        'titles',
+                        titleId(),
+                        'versions',
+                        versionId(),
+                        'deck-lists',
+                        deckList.id,
+                        'edit',
+                      ]"
+                      [attr.aria-label]="'Edit deck list ' + deckList.name"
+                      [matTooltip]="'Edit deck list ' + deckList.name"
+                    >
+                      <mat-icon aria-hidden="true">edit</mat-icon>
+                    </button>
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="deleteDeckList(deckList.id, deckList.name)"
+                      [disabled]="isDeleting()"
+                      [attr.aria-label]="'Delete deck list ' + deckList.name"
+                      [matTooltip]="'Delete deck list ' + deckList.name"
+                    >
+                      <mat-icon aria-hidden="true">delete</mat-icon>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            @if (searchTerm().trim()) {
+              <tr>
+                <td colspan="2">No deck lists match your search.</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+
+      <div class="form-actions">
+        <button
+          mat-button
+          type="button"
+          [routerLink]="[
+            '/organizations',
+            organizationId(),
+            'titles',
+            titleId(),
+            'versions',
+            versionId(),
+            'deck-lists',
+            'new',
+          ]"
+          [disabled]="isReadOnly() || deckLists().length >= maximumDeckLists"
+        >
+          New deck list
+        </button>
+        @if (isReadOnly()) {
+          <span>This version is read-only.</span>
+        } @else if (deckLists().length >= maximumDeckLists) {
+          <span>Maximum of {{ maximumDeckLists }} deck lists reached.</span>
+        }
+      </div>
+    }
+  </section>
+</main>

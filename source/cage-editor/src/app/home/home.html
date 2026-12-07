@@ -183,6 +183,23 @@
                   <mat-icon aria-hidden="true">collections_bookmark</mat-icon>
                   Card Sets
                 </a>
+                <a
+                  mat-button
+                  [routerLink]="[
+                    '/organizations',
+                    organizationId,
+                    'titles',
+                    titleId,
+                    'versions',
+                    versionId,
+                    'deck-lists',
+                  ]"
+                  routerLinkActive="feature-button-active"
+                  ariaCurrentWhenActive="page"
+                >
+                  <mat-icon aria-hidden="true">library_books</mat-icon>
+                  Deck Lists
+                </a>
               }
             }
           }

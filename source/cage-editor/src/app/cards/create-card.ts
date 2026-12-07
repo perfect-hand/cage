@@ -1,12 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  input,
-  OnInit,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { form, FormField, maxLength, pattern, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -27,12 +20,7 @@ interface CardFormModel {
 
 @Component({
   selector: 'create-card',
-  imports: [
-    FormField,
-    MatButtonModule,
-    MatProgressSpinnerModule,
-    RouterLink,
-  ],
+  imports: [FormField, MatButtonModule, MatProgressSpinnerModule, RouterLink],
   templateUrl: './create-card.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './card-form.scss',

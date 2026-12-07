@@ -15,6 +15,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { DeckListsService } from '../deck-lists/deck-lists-service';
 import { ConfirmDeleteDialog } from '../confirm-delete-dialog';
 import { TitleVersionsService } from '../titles/title-versions-service';
 import { CardSetDto } from './card-sets-model';
@@ -33,6 +34,7 @@ export class CardSets implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly dialog = inject(MatDialog);
   private readonly cardSetsService = inject(CardSetsService);
+  private readonly deckListsService = inject(DeckListsService);
   private readonly versionsService = inject(TitleVersionsService);
 
   readonly organizationId = input.required<string>();
@@ -118,6 +120,7 @@ export class CardSets implements OnInit {
       const cardSets = this.cardSets().filter((cardSet) => cardSet.id !== cardSetId);
       this.cardSets.set(cardSets);
       this.cardSetsService.setCardSets(this.titleId(), versionId, cardSets);
+      this.deckListsService.invalidateDeckListsForVersion(this.titleId(), versionId);
     } catch (error) {
       console.error('Failed to delete card set.', error);
     } finally {

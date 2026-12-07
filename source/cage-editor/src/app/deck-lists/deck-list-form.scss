@@ -1,0 +1,64 @@
+:host {
+  display: block;
+}
+
+form {
+  display: grid;
+  gap: var(--app-space-sm);
+  max-width: 48rem;
+}
+
+form h3 {
+  margin: var(--app-space-md) 0 0;
+  font: var(--mat-sys-title-medium);
+}
+
+.deck-list-form-cards {
+  display: grid;
+  gap: var(--app-space-sm);
+}
+
+.deck-list-form-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(5rem, 8rem) max-content;
+  align-items: center;
+  gap: var(--app-space-sm);
+  padding-bottom: var(--app-space-sm);
+  border-bottom: 1px solid var(--app-outline-subtle);
+}
+
+.card-set-name {
+  display: block;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.count-input {
+  width: 100%;
+}
+
+.add-card {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+@media (max-width: 640px) {
+  .deck-list-form-card {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+
+  .deck-list-form-card .count-input {
+    grid-column: 1;
+  }
+
+  .deck-list-form-card button {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .add-card {
+    grid-template-columns: 1fr;
+  }
+}
