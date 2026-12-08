@@ -145,7 +145,7 @@ export class GameModeTriggers implements OnInit {
         if (!previous?.id) {
           throw new Error('Saved trigger identity was not returned.');
         }
-        const updated = { ...trigger, id: previous.id, order: index };
+        const updated = { ...trigger, id: previous.id };
         if (!previous.revision || !this.sameDefinition(previous, updated)) {
           this.uncertainUpdates.set(previous.id, updated);
           const saved = await firstValueFrom(this.http.put<TriggerDto>(
@@ -178,8 +178,7 @@ export class GameModeTriggers implements OnInit {
   }
 
   private sameDefinition(left: TriggerDto, right: TriggerDto): boolean {
-    return left.order === right.order &&
-      left.eventName === right.eventName &&
+    return left.eventName === right.eventName &&
       JSON.stringify(left.conditions) === JSON.stringify(right.conditions) &&
       JSON.stringify(left.actions) === JSON.stringify(right.actions);
   }

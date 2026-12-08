@@ -334,7 +334,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var rootVersionId = testDao.GetInitialVersionId(titleId);
     var childVersionId = await testDao.AddVersion(titleId, "2.0", rootVersionId);
     var modeId = await testDao.AddGameMode(childVersionId, "Campaign");
-    await testDao.AddTriggerSnapshot(childVersionId, GameModeService.TriggerOwnerType, modeId, SampleTriggers());
+    await testDao.AddTriggers(childVersionId, GameModeService.TriggerOwnerType, modeId, SampleTriggers());
 
     // WHEN
     var response = await httpClient.DeleteAsync(
@@ -354,7 +354,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
     var versionId = testDao.GetInitialVersionId(titleId);
     var modeId = await testDao.AddGameMode(versionId, "Classic");
-    await testDao.AddTriggerSnapshot(versionId, GameModeService.TriggerOwnerType, modeId, SampleTriggers());
+    await testDao.AddTriggers(versionId, GameModeService.TriggerOwnerType, modeId, SampleTriggers());
 
     // WHEN
     var response = await httpClient.DeleteAsync($"/organizations/{organizationId}/titles/{titleId}");
@@ -581,7 +581,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var titleId = await testDao.AddTitle(organization.RowKey, "Title");
     var versionId = testDao.GetInitialVersionId(titleId);
     var modeId = await testDao.AddGameMode(versionId, "Classic");
-    await testDao.AddTriggerSnapshot(versionId, GameModeService.TriggerOwnerType, modeId, SampleTriggers());
+    await testDao.AddTriggers(versionId, GameModeService.TriggerOwnerType, modeId, SampleTriggers());
 
     // WHEN
     var response = await httpClient.DeleteAsync($"/organizations/{organization.RowKey}");
@@ -601,7 +601,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var deletedParent = await testDao.AddVersion(titleId, "2.0", root, isDeleted: true);
     var child = await testDao.AddVersion(titleId, "3.0", deletedParent);
     var modeId = await testDao.AddGameMode(deletedParent, "Classic");
-    await testDao.AddTriggerSnapshot(deletedParent, GameModeService.TriggerOwnerType, modeId, SampleTriggers());
+    await testDao.AddTriggers(deletedParent, GameModeService.TriggerOwnerType, modeId, SampleTriggers());
 
     // WHEN
     var response = await httpClient.DeleteAsync($"/organizations/{organizationId}/titles/{titleId}/versions/{child}");
@@ -635,7 +635,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     saved.Id = null;
     saved.Revision = null;
     Assert.Equal(JsonSerializer.Serialize(triggers[0]), JsonSerializer.Serialize(saved));
-    Assert.Single(testDao.QueryTriggers(versionId), row => !row.IsManifest);
+    Assert.Single(testDao.QueryTriggers(versionId));
   }
 
   [Fact]
@@ -659,7 +659,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var retry = (await retryResponse.Content.ReadFromJsonAsync<TriggerDto>())!;
     Assert.Equal(first.Id, retry.Id);
     Assert.Equal(first.Revision, retry.Revision);
-    Assert.Single(testDao.QueryTriggers(versionId), row => !row.IsManifest);
+    Assert.Single(testDao.QueryTriggers(versionId));
   }
 
   [Fact]
@@ -800,7 +800,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     // THEN
     Assert.Equal(HttpStatusCode.NoContent, firstResponse.StatusCode);
     Assert.Equal(HttpStatusCode.NoContent, retryResponse.StatusCode);
-    Assert.DoesNotContain(testDao.QueryTriggers(versionId), row => !row.IsManifest);
+    Assert.DoesNotContain(testDao.QueryTriggers(versionId), row => !row.IsDeleted);
   }
 
   [Fact]
@@ -818,7 +818,9 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
     // THEN
     Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    Assert.Single(testDao.QueryTriggers(child), row => !row.IsManifest);
+    Assert.Single(testDao.QueryTriggers(child), row => row.IsDeleted);
+    Assert.Single((await httpClient.GetFromJsonAsync<List<TriggerDto>>(
+        TriggersPath(organizationId, titleId, child, id)))!);
   }
 
   [Fact]
@@ -865,7 +867,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
   }
 
   [Fact]
-  public async Task UpdateReordersTriggersWithoutChangingIds()
+  public async Task TriggerCollectionHasNoExplicitOrdering()
   {
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
@@ -878,27 +880,18 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     };
     var firstResponse = await CreateTrigger(organizationId, titleId, versionId, id, triggers[0]);
     var secondResponse = await CreateTrigger(organizationId, titleId, versionId, id, triggers[1]);
-    var first = (await firstResponse.Content.ReadFromJsonAsync<TriggerDto>())!;
-    var second = (await secondResponse.Content.ReadFromJsonAsync<TriggerDto>())!;
-    var ids = new[] { second.Id, first.Id };
-    var firstUpdate = new TriggerDto { EventName = "MatchInitializationEvent", Order = 1 };
-    var secondUpdate = new TriggerDto { EventName = "MatchInitializationEvent", Order = 0 };
-
     // WHEN
-    var response1 = await UpdateTrigger(organizationId, titleId, versionId, id, first, firstUpdate);
-    var response2 = await UpdateTrigger(organizationId, titleId, versionId, id, second, secondUpdate);
-
-    // THEN
-    Assert.Equal(HttpStatusCode.OK, response1.StatusCode);
-    Assert.Equal(HttpStatusCode.OK, response2.StatusCode);
     var saved = (await httpClient.GetFromJsonAsync<List<TriggerDto>>(TriggersPath(organizationId, titleId, versionId, id)))!;
-    Assert.Equal(ids, saved.Select(t => t.Id));
-    Assert.Equal(ids, testDao.QueryTriggers(versionId).Where(row => !row.IsManifest).OrderBy(row => row.Order).Select(row => row.TriggerId));
-    Assert.Equal(3, testDao.QueryTriggers(versionId).Count);
+    // THEN
+    Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
+    Assert.Equal(HttpStatusCode.Created, secondResponse.StatusCode);
+    Assert.Equal(2, saved.Count);
+    Assert.Equal(2, saved.Select(trigger => trigger.Id).Distinct().Count());
+    Assert.Equal(2, testDao.QueryTriggers(versionId).Count);
   }
 
   [Fact]
-  public async Task ParentAdditionPreservesEmptyChildSnapshot()
+  public async Task ParentAdditionCreatesPerTriggerTombstoneInChild()
   {
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
@@ -911,9 +904,10 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
     // THEN
     Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    var manifest = Assert.Single(testDao.QueryTriggers(child));
-    Assert.True(manifest.IsManifest);
-    Assert.Equal(0, manifest.Count);
+    var tombstone = Assert.Single(testDao.QueryTriggers(child));
+    Assert.True(tombstone.IsDeleted);
+    Assert.Empty((await httpClient.GetFromJsonAsync<List<TriggerDto>>(
+        TriggersPath(organizationId, titleId, child, id)))!);
   }
 
   [Fact]
@@ -935,7 +929,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     // THEN
     Assert.Equal(HttpStatusCode.Created, response1.StatusCode);
     Assert.Equal(HttpStatusCode.Created, response2.StatusCode);
-    Assert.Equal(2, testDao.QueryTriggers(versionId).Count(row => !row.IsManifest));
+    Assert.Equal(2, testDao.QueryTriggers(versionId).Count);
   }
 
   [Fact]
@@ -961,7 +955,6 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var saved = await httpClient.GetFromJsonAsync<List<TriggerDto>>(TriggersPath(organizationId, titleId, versionId, gameModeId));
     Assert.Equal(2, saved!.Count);
     Assert.Equal(2, saved.Select(trigger => trigger.Id).Distinct().Count());
-    Assert.Equal(new[] { 0, 1 }, saved.Select(trigger => trigger.Order));
   }
 
   [Fact]

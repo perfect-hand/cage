@@ -47,21 +47,60 @@ public class TriggerServiceTests : EndpointTest, IClassFixture<WebApplicationFac
   }
 
   [Fact]
-  public async Task TombstoneManifestSuppressesInheritedTriggers()
+  public async Task ParentUpdatePreservesChildTriggerDefinition()
+  {
+    // GIVEN
+    var (_, titleId) = await testDao.AddTitleToOwnOrganization();
+    var parent = testDao.GetInitialVersionId(titleId);
+    var service = new TriggerService(NullLogger.Instance);
+    var created = await service.Create(titleId, parent, "GameLevel", "level",
+        new TriggerDto { EventName = "MatchInitializationEvent" });
+    var child = await testDao.AddVersion(titleId, "Child", parent);
+    var updated = new TriggerDto { EventName = "IntegerAttributeChangedEvent" };
+
+    // WHEN
+    await service.Update(titleId, parent, "GameLevel", "level", created.Id!, created.Revision!, updated);
+
+    // THEN
+    Assert.Equal("MatchInitializationEvent", Assert.Single(await service.Read(titleId, child, "GameLevel", "level")).EventName);
+    Assert.Equal("IntegerAttributeChangedEvent", Assert.Single(await service.Read(titleId, parent, "GameLevel", "level")).EventName);
+  }
+
+  [Fact]
+  public async Task ParentDeletePreservesChildTriggerDefinition()
+  {
+    // GIVEN
+    var (_, titleId) = await testDao.AddTitleToOwnOrganization();
+    var parent = testDao.GetInitialVersionId(titleId);
+    var service = new TriggerService(NullLogger.Instance);
+    var created = await service.Create(titleId, parent, "GameLevel", "level",
+        new TriggerDto { EventName = "MatchInitializationEvent" });
+    var child = await testDao.AddVersion(titleId, "Child", parent);
+
+    // WHEN
+    await service.Delete(titleId, parent, "GameLevel", "level", created.Id!, created.Revision!);
+
+    // THEN
+    Assert.Empty(await service.Read(titleId, parent, "GameLevel", "level"));
+    Assert.Equal("MatchInitializationEvent", Assert.Single(await service.Read(titleId, child, "GameLevel", "level")).EventName);
+  }
+
+  [Fact]
+  public async Task PerTriggerTombstoneSuppressesInheritedTrigger()
   {
     // GIVEN
     var (_, titleId) = await testDao.AddTitleToOwnOrganization();
     var parent = testDao.GetInitialVersionId(titleId);
     var child = await testDao.AddVersion(titleId, "Child", parent);
-    await testDao.AddTriggerSnapshot(parent, "Card", "card", new() { new() { EventName = "Event" } });
-    await testDao.AddTriggerSnapshot(child, "Card", "card", new());
-    await testDao.TombstoneTriggerSnapshot(child);
+    await testDao.AddTriggers(parent, "Card", "card", new() { new() { EventName = "MatchInitializationEvent" } });
     var service = new TriggerService(NullLogger.Instance);
+    var inherited = Assert.Single(await service.Read(titleId, child, "Card", "card"));
 
     // WHEN
-    var result = await service.Read(titleId, child, "Card", "card");
+    await service.Delete(titleId, child, "Card", "card", inherited.Id!, inherited.Revision!);
 
     // THEN
-    Assert.Empty(result);
+    Assert.Empty(await service.Read(titleId, child, "Card", "card"));
+    Assert.Single(await service.Read(titleId, parent, "Card", "card"));
   }
 }

@@ -155,7 +155,7 @@ public class EndpointTestDao
     await gameModesTableClient.AddEntityAsync(gameMode);
     if (triggers is not null)
     {
-      await AddTriggerSnapshot(titleVersionId, GameModeService.TriggerOwnerType, gameMode.RowKey, triggers);
+      await AddTriggers(titleVersionId, GameModeService.TriggerOwnerType, gameMode.RowKey, triggers);
     }
     return gameMode.RowKey;
   }
@@ -163,17 +163,25 @@ public class EndpointTestDao
   public List<TriggerEntity> QueryTriggers(string versionId) =>
       triggersTableClient.Query<TriggerEntity>(e => e.PartitionKey == versionId).ToList();
 
-  public async Task AddTriggerSnapshot(string versionId, string ownerType, string ownerId, List<TriggerDto> triggers)
+  public async Task AddTriggers(string versionId, string ownerType, string ownerId, List<TriggerDto> triggers)
   {
-    foreach (var trigger in triggers) trigger.Id ??= Guid.NewGuid().ToString();
-    await new TriggerDao().WriteSnapshot(versionId, ownerType, ownerId, triggers);
-  }
-
-  public async Task TombstoneTriggerSnapshot(string versionId)
-  {
-    var manifest = QueryTriggers(versionId).Single(row => row.IsManifest);
-    manifest.IsDeleted = true;
-    await triggersTableClient.UpdateEntityAsync(manifest, manifest.ETag, TableUpdateMode.Replace);
+    var dao = new TriggerDao();
+    foreach (var trigger in triggers)
+    {
+      trigger.Id ??= Guid.NewGuid().ToString();
+      trigger.Revision = null;
+      var entity = new TriggerEntity
+      {
+        PartitionKey = versionId,
+        RowKey = TriggerDao.TriggerRowKey(ownerType, ownerId, trigger.Id),
+        Name = trigger.EventName,
+        OwnerType = ownerType,
+        OwnerId = ownerId,
+        TriggerId = trigger.Id,
+        DefinitionJson = JsonSerializer.Serialize(trigger)
+      };
+      await dao.Add(entity);
+    }
   }
 
   public async Task<string> AddGameLevel(string titleVersionId, string name, int playerCount)

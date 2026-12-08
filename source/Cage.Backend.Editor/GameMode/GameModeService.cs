@@ -90,8 +90,7 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
       return false;
     }
 
-    await triggers.PreserveChildren(titleId, versionId, TriggerOwnerType, gameModeId,
-        child => ReadChildTriggers(titleId, child, gameModeId));
+    await triggers.PreserveOwnerForChildren(titleId, versionId, TriggerOwnerType, gameModeId);
     await PreserveForChildren(titleId, versionId, existing);
     if (version.ParentVersionId is null)
     {
@@ -140,8 +139,7 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
     var version = await EnsureAccess(organizationId, titleId, versionId, user);
     EnsureWritable(version);
     if (await FindGameMode(titleId, versionId, gameModeId) is null) return null;
-    return await triggers.Create(titleId, versionId, TriggerOwnerType, gameModeId, trigger,
-        child => ReadChildTriggers(titleId, child, gameModeId));
+    return await triggers.Create(titleId, versionId, TriggerOwnerType, gameModeId, trigger);
   }
 
   public async Task<TriggerDto?> UpdateTrigger(string organizationId, string titleId, string versionId, string gameModeId,
@@ -152,8 +150,7 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
     if (await FindGameMode(titleId, versionId, gameModeId) is null) return null;
     try
     {
-      return await triggers.Update(titleId, versionId, TriggerOwnerType, gameModeId, triggerId, revision, trigger,
-          child => ReadChildTriggers(titleId, child, gameModeId));
+      return await triggers.Update(titleId, versionId, TriggerOwnerType, gameModeId, triggerId, revision, trigger);
     }
     catch (KeyNotFoundException)
     {
@@ -167,19 +164,11 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
     var version = await EnsureAccess(organizationId, titleId, versionId, user);
     EnsureWritable(version);
     if (await FindGameMode(titleId, versionId, gameModeId) is null) return false;
-    return await triggers.Delete(titleId, versionId, TriggerOwnerType, gameModeId, triggerId, revision,
-        child => ReadChildTriggers(titleId, child, gameModeId));
+    return await triggers.Delete(titleId, versionId, TriggerOwnerType, gameModeId, triggerId, revision);
   }
 
   private async Task<GameModeEntity?> FindGameMode(string titleId, string versionId, string gameModeId) =>
       (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
           .SingleOrDefault(entity => entity.RowKey == gameModeId);
-
-  private async Task<List<TriggerDto>> ReadChildTriggers(string titleId, string versionId, string ownerId)
-  {
-    var entity = (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
-        .SingleOrDefault(e => e.RowKey == ownerId);
-    return entity is null ? new() : await triggers.Read(titleId, versionId, TriggerOwnerType, ownerId);
-  }
 
 }
