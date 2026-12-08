@@ -49,6 +49,8 @@ public class TriggerService
             {
               var dto = JsonSerializer.Deserialize<TriggerDto>(row.DefinitionJson!)!;
               dto.Id = row.TriggerId;
+              dto.Order = row.Order;
+              dto.Revision = row.ETag.ToString();
               return dto;
             }).ToList();
       }
@@ -63,12 +65,12 @@ public class TriggerService
   {
     if (trigger.Id is not null || trigger.Revision is not null)
       throw new ArgumentException("New triggers cannot specify an ID or revision.", nameof(trigger));
+    trigger.Id = Guid.NewGuid().ToString();
+    trigger.Revision = null;
     ValidateTrigger(trigger);
     await PreserveChildren(titleId, versionId, ownerType, ownerId, readChild);
     await EnsureLocalSnapshot(titleId, versionId, ownerType, ownerId);
 
-    trigger.Id = Guid.NewGuid().ToString();
-    trigger.Revision = null;
     for (var attempt = 0; attempt < 5; attempt++)
     {
       var manifest = await dao.GetManifest(versionId, ownerType, ownerId)
@@ -108,6 +110,8 @@ public class TriggerService
   {
     if (trigger.Id is not null && trigger.Id != triggerId)
       throw new ArgumentException("Trigger ID does not match the route.", nameof(trigger));
+    trigger.Id = triggerId;
+    trigger.Revision = null;
     ValidateTrigger(trigger);
     await PreserveChildren(titleId, versionId, ownerType, ownerId, readChild);
     await EnsureLocalSnapshot(titleId, versionId, ownerType, ownerId);
@@ -118,8 +122,6 @@ public class TriggerService
     if (string.IsNullOrEmpty(revision) || existing.ETag.ToString() != revision)
       throw new InvalidOperationException("Trigger was changed by another editor.");
 
-    trigger.Id = triggerId;
-    trigger.Revision = null;
     existing.Order = trigger.Order;
     existing.DefinitionJson = JsonSerializer.Serialize(trigger);
     try

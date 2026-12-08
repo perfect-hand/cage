@@ -1,21 +1,6 @@
 # cage
 Backend, editor frontend and libraries of the CArd Game Engine (CAGE).
 
-## Game mode triggers
-
-Triggers are a separate resource from game modes. Read and replace a game's trigger
-collection at `/organizations/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers`
-using `GET` and `PUT`. Each trigger has an ID, event name, conditions and actions; the server
-assigns IDs to new triggers, and clients retain them when editing or reordering. Game-mode
-requests and responses contain only game-mode data.
-
-The Azure Table `Triggers` stores owner-independent snapshots keyed by title version, owner
-type and owner ID. A manifest identifies the active generation and its row count, including
-for empty collections; each definition occupies a separate ordered row. Before changing a
-snapshot the service snapshots direct children without their own manifest, so descendants
-retain their prior state. Trigger definitions have a per-row size limit, not a collection
-size limit. Physical version, title and organization deletion removes their trigger rows.
-
 ## Development Environment Setup
 
 ### Install Tools

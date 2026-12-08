@@ -146,10 +146,11 @@ public class EndpointTestDao
 
   public async Task<string> AddGameMode(string titleVersionId, string name, List<TriggerDto>? triggers = null)
   {
-    var gameMode = new TableEntity(titleVersionId, Guid.NewGuid().ToString())
+    var gameMode = new GameModeEntity
     {
-      ["Name"] = name,
-      ["IsDeleted"] = false
+      PartitionKey = titleVersionId,
+      RowKey = Guid.NewGuid().ToString(),
+      Name = name,
     };
     await gameModesTableClient.AddEntityAsync(gameMode);
     if (triggers is not null)

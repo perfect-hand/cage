@@ -9,17 +9,17 @@ public class TriggerServiceTests : EndpointTest, IClassFixture<WebApplicationFac
   public TriggerServiceTests(WebApplicationFactory<Program> factory) : base(factory) { }
 
   [Fact]
-  public async Task GenericOwnerWritePreservesEmptyChild()
+  public async Task GenericOwnerCreatePreservesEmptyChild()
   {
     // GIVEN
     var (_, titleId) = await testDao.AddTitleToOwnOrganization();
     var parent = testDao.GetInitialVersionId(titleId);
     var child = await testDao.AddVersion(titleId, "Child", parent);
     var service = new TriggerService(NullLogger.Instance);
-    var list = new List<TriggerDto> { new() { EventName = "MatchInitializationEvent" } };
+    var trigger = new TriggerDto { EventName = "MatchInitializationEvent" };
 
     // WHEN
-    await service.Write(titleId, parent, "Card", "card/1", list);
+    await service.Create(titleId, parent, "Card", "card/1", trigger);
 
     // THEN
     Assert.Single(await service.Read(titleId, parent, "Card", "card/1"));
@@ -28,19 +28,19 @@ public class TriggerServiceTests : EndpointTest, IClassFixture<WebApplicationFac
   }
 
   [Fact]
-  public async Task ChildWritePreservesGrandchildCollection()
+  public async Task ChildCreatePreservesGrandchildCollection()
   {
     // GIVEN
     var (_, titleId) = await testDao.AddTitleToOwnOrganization();
     var parent = testDao.GetInitialVersionId(titleId);
     var service = new TriggerService(NullLogger.Instance);
-    var original = new List<TriggerDto> { new() { EventName = "MatchInitializationEvent" } };
-    await service.Write(titleId, parent, "GameLevel", "level", original);
+    var original = new TriggerDto { EventName = "MatchInitializationEvent" };
+    await service.Create(titleId, parent, "GameLevel", "level", original);
     var child = await testDao.AddVersion(titleId, "Child", parent);
     var grandchild = await testDao.AddVersion(titleId, "Grandchild", child);
 
     // WHEN
-    await service.Write(titleId, child, "GameLevel", "level", new());
+    await service.Create(titleId, child, "GameLevel", "level", new TriggerDto { EventName = "MatchInitializationEvent" });
 
     // THEN
     Assert.Equal("MatchInitializationEvent", Assert.Single(await service.Read(titleId, grandchild, "GameLevel", "level")).EventName);

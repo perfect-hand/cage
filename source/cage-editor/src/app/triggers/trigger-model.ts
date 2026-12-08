@@ -40,6 +40,8 @@ export interface ExpressionConditionDto {
 
 export interface TriggerDto {
   id?: string;
+  revision?: string;
+  order: number;
   eventName: string;
   conditions: ExpressionConditionDto[];
   actions: MutationDto[];

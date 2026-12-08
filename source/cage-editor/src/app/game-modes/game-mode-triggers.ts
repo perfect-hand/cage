@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -27,6 +27,7 @@ export class GameModeTriggers implements OnInit {
   readonly gameModeId = input.required<string>();
   readonly gameMode = signal<GameModeDto | undefined>(undefined);
   readonly triggers = signal<TriggerDto[]>([]);
+  private readonly persistedTriggers = signal<TriggerDto[]>([]);
   readonly isReadOnly = signal(false);
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
@@ -58,7 +59,9 @@ export class GameModeTriggers implements OnInit {
       }
       this.gameMode.set(gameMode);
       const triggers = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
-      this.triggers.set(structuredClone(triggers ?? []));
+      const saved = structuredClone(triggers ?? []);
+      this.triggers.set(saved);
+      this.persistedTriggers.set(structuredClone(saved));
     } catch (error) {
       console.error('Failed to load game mode triggers.', error);
       this.loadFailed.set(true);
@@ -80,9 +83,50 @@ export class GameModeTriggers implements OnInit {
     this.isSaving.set(true);
     this.saveFailed.set(false);
     try {
-      const triggers = structuredClone(this.triggers());
-      const savedTriggers = await firstValueFrom(this.http.put<TriggerDto[]>(this.triggersUrl(), triggers));
-      this.triggers.set(savedTriggers);
+      const desired = structuredClone(this.triggers());
+      const persisted = this.persistedTriggers();
+      const desiredIds = new Set(desired.flatMap((trigger) => trigger.id ? [trigger.id] : []));
+
+      for (const trigger of persisted) {
+        if (trigger.id && !desiredIds.has(trigger.id)) {
+          await firstValueFrom(this.http.delete(
+            `${this.triggersUrl()}/${trigger.id}`,
+            { headers: new HttpHeaders({ 'If-Match': trigger.revision ?? '' }) },
+          ));
+        }
+      }
+
+      const created = new Map<number, TriggerDto>();
+      for (const [index, trigger] of desired.entries()) {
+        if (!trigger.id) {
+          const saved = await firstValueFrom(this.http.post<TriggerDto>(this.triggersUrl(), trigger));
+          created.set(index, saved);
+        }
+      }
+
+      const savedTriggers: TriggerDto[] = [];
+      for (const [index, trigger] of desired.entries()) {
+        const previous = trigger.id
+          ? persisted.find((item) => item.id === trigger.id)
+          : created.get(index);
+        if (!previous?.id) {
+          throw new Error('Saved trigger identity was not returned.');
+        }
+        const updated = { ...trigger, id: previous.id, order: index };
+        if (!previous.revision || !this.sameDefinition(previous, updated)) {
+          savedTriggers.push(await firstValueFrom(this.http.put<TriggerDto>(
+            `${this.triggersUrl()}/${previous.id}`,
+            updated,
+            { headers: new HttpHeaders({ 'If-Match': previous.revision ?? '' }) },
+          )));
+        } else {
+          savedTriggers.push(previous);
+        }
+      }
+
+      const canonical = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
+      this.triggers.set(canonical);
+      this.persistedTriggers.set(structuredClone(canonical));
       this.saved.set(true);
     } catch (error) {
       console.error('Failed to save game mode triggers.', error);
@@ -94,5 +138,12 @@ export class GameModeTriggers implements OnInit {
 
   private triggersUrl(): string {
     return `/organizations/${this.organizationId()}/titles/${this.titleId()}/versions/${this.versionId()}/game-modes/${this.gameModeId()}/triggers`;
+  }
+
+  private sameDefinition(left: TriggerDto, right: TriggerDto): boolean {
+    return left.order === right.order &&
+      left.eventName === right.eventName &&
+      JSON.stringify(left.conditions) === JSON.stringify(right.conditions) &&
+      JSON.stringify(left.actions) === JSON.stringify(right.actions);
   }
 }

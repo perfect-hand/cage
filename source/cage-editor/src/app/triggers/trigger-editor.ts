@@ -20,7 +20,7 @@ export class TriggerEditor {
   @Input() readOnly = false;
   @Output() readonly triggersChange = new EventEmitter<TriggerDto[]>();
 
-  addTrigger(): void { this.emit([...this.triggers, { eventName: 'MatchInitializationEvent', conditions: [], actions: [] }]); }
+  addTrigger(): void { this.emit([...this.triggers, { order: this.triggers.length, eventName: 'MatchInitializationEvent', conditions: [], actions: [] }]); }
   replaceTrigger(index: number, trigger: TriggerDto): void {
     this.emit(this.triggers.map((item, i) => i === index ? trigger : item));
   }
