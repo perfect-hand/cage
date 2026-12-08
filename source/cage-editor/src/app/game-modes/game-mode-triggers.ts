@@ -20,6 +20,7 @@ export class GameModeTriggers implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly versionsService = inject(TitleVersionsService);
   private readonly gameModesService = inject(GameModesService);
+  private readonly uncertainUpdates = new Map<string, TriggerDto>();
 
   readonly organizationId = input.required<string>();
   readonly titleId = input.required<string>();
@@ -95,10 +96,22 @@ export class GameModeTriggers implements OnInit {
       const untrackedIds = new Set(
         desired.flatMap((trigger) => trigger.id && !persisted.some((item) => item.id === trigger.id) ? [trigger.id] : []),
       );
-      if (untrackedIds.size > 0) {
+      const reconcileIds = new Set([...untrackedIds, ...this.uncertainUpdates.keys()]);
+      if (reconcileIds.size > 0) {
         const canonical = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
-        const found = canonical.filter((trigger) => trigger.id && untrackedIds.has(trigger.id));
-        persisted = [...persisted.filter((trigger) => !untrackedIds.has(trigger.id ?? '')), ...found];
+        const byId = new Map(persisted.map((trigger) => [trigger.id, trigger]));
+        for (const id of reconcileIds) {
+          const current = canonical.find((trigger) => trigger.id === id);
+          if (!current) {
+            continue;
+          }
+          const attempted = this.uncertainUpdates.get(id);
+          if (!attempted || this.sameDefinition(current, attempted)) {
+            byId.set(id, current);
+            this.uncertainUpdates.delete(id);
+          }
+        }
+        persisted = [...byId.values()];
         this.persistedTriggers.set(structuredClone(persisted));
       }
 
@@ -134,11 +147,13 @@ export class GameModeTriggers implements OnInit {
         }
         const updated = { ...trigger, id: previous.id, order: index };
         if (!previous.revision || !this.sameDefinition(previous, updated)) {
+          this.uncertainUpdates.set(previous.id, updated);
           const saved = await firstValueFrom(this.http.put<TriggerDto>(
             `${this.triggersUrl()}/${previous.id}`,
             updated,
             { headers: new HttpHeaders({ 'If-Match': previous.revision ?? '' }) },
           ));
+          this.uncertainUpdates.delete(previous.id);
           desired[index] = saved;
           this.triggers.set(structuredClone(desired));
           persisted = persisted.map((item) => item.id === saved.id ? saved : item);
