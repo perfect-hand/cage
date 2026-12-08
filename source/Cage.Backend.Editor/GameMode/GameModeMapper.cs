@@ -1,6 +1,3 @@
-using System.Text.Json;
-using Cage.Simulation.Events;
-
 namespace Cage.Backend.Editor.GameMode;
 
 public class GameModeMapper
@@ -10,8 +7,7 @@ public class GameModeMapper
     return new GameModeDto
     {
       Id = entity.RowKey,
-      Name = entity.Name,
-      Triggers = JsonSerializer.Deserialize<List<Trigger>>(entity.TriggersJson ?? "[]") ?? new()
+      Name = entity.Name
     };
   }
 
@@ -21,8 +17,7 @@ public class GameModeMapper
     {
       PartitionKey = titleVersionId,
       RowKey = Guid.NewGuid().ToString(),
-      Name = dto.Name,
-      TriggersJson = JsonSerializer.Serialize(dto.Triggers ?? new())
+      Name = dto.Name
     };
   }
 }

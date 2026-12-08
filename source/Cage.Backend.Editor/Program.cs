@@ -561,9 +561,8 @@ static async Task<IResult> UpdateVersionGameMode(GameModeService gameModeService
   var user = GetUser(httpContext);
   try
   {
-    return await gameModeService.Update(organizationId, titleId, versionId, gameModeId, dto, user)
-        ? TypedResults.NoContent()
-        : TypedResults.NotFound();
+    var updated = await gameModeService.Update(organizationId, titleId, versionId, gameModeId, dto, user);
+    return updated is null ? TypedResults.NotFound() : TypedResults.Ok(updated);
   }
   catch (UnauthorizedAccessException)
   {

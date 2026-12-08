@@ -81,13 +81,16 @@ export class GameModeTriggers implements OnInit {
     try {
       const triggers = structuredClone(this.triggers());
       const request: GameModeRequestDto = { name: gameMode.name, triggers };
-      await firstValueFrom(this.http.put<void>(
+      const savedGameMode = await firstValueFrom(this.http.put<GameModeDto>(
         `/organizations/${this.organizationId()}/titles/${this.titleId()}/versions/${this.versionId()}/game-modes/${this.gameModeId()}`,
         request,
       ));
+      const savedTriggers = savedGameMode.triggers ?? triggers;
       const gameModes = this.gameModesService.getGameModes(this.titleId(), this.versionId())
-        .map((item) => item.id === gameMode.id ? { ...item, triggers } : item);
+        .map((item) => item.id === gameMode.id ? savedGameMode : item);
       this.gameModesService.setGameModes(this.titleId(), this.versionId(), gameModes);
+      this.gameMode.set(savedGameMode);
+      this.triggers.set(savedTriggers);
       this.saved.set(true);
     } catch (error) {
       console.error('Failed to save game mode triggers.', error);

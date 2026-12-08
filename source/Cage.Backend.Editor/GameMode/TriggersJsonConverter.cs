@@ -1,14 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Cage.Simulation.Events;
+using Cage.Backend.Editor.Trigger;
 
 namespace Cage.Backend.Editor.GameMode;
 
-public sealed class TriggersJsonConverter : JsonConverter<List<Trigger>>
+public sealed class TriggersJsonConverter : JsonConverter<List<TriggerDto>>
 {
   public override bool HandleNull => true;
 
-  public override List<Trigger>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+  public override List<TriggerDto>? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
   {
     if (reader.TokenType == JsonTokenType.Null)
     {
@@ -17,11 +17,14 @@ public sealed class TriggersJsonConverter : JsonConverter<List<Trigger>>
     try
     {
       using var document = JsonDocument.ParseValue(ref reader);
-      if (ContainsNull(document.RootElement))
+      if (document.RootElement.ValueKind == JsonValueKind.Array &&
+          document.RootElement.EnumerateArray().Any(trigger => trigger.ValueKind == JsonValueKind.Object
+              ? trigger.EnumerateObject().Any(property => !(property.NameEquals("id") || property.NameEquals("Id")) && ContainsNull(property.Value))
+              : ContainsNull(trigger)))
       {
         throw new JsonException("Trigger data cannot contain null values.");
       }
-      return JsonSerializer.Deserialize<List<Trigger>>(document.RootElement.GetRawText(), options)
+      return JsonSerializer.Deserialize<List<TriggerDto>>(document.RootElement.GetRawText(), options)
           ?? throw new JsonException("Triggers must be an array.");
     }
     catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or KeyNotFoundException or
@@ -39,7 +42,7 @@ public sealed class TriggersJsonConverter : JsonConverter<List<Trigger>>
     _ => false
   };
 
-  public override void Write(Utf8JsonWriter writer, List<Trigger> value, JsonSerializerOptions options)
+  public override void Write(Utf8JsonWriter writer, List<TriggerDto> value, JsonSerializerOptions options)
   {
     JsonSerializer.Serialize(writer, value, options);
   }

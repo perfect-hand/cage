@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using Cage.Simulation.Events;
+using Cage.Backend.Editor.Trigger;
 
 namespace Cage.Backend.Editor.GameMode;
 
@@ -9,5 +9,5 @@ public class GameModeDto
   public required string Name { get; set; }
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
   [JsonConverter(typeof(TriggersJsonConverter))]
-  public List<Trigger>? Triggers { get; set; }
+  public List<TriggerDto>? Triggers { get; set; }
 }

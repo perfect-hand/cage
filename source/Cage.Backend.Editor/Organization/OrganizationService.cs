@@ -5,6 +5,7 @@ using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.GameLevel;
 using Cage.Backend.Editor.DeckList;
 using Cage.Backend.Editor.Title;
+using Cage.Backend.Editor.Trigger;
 
 namespace Cage.Backend.Editor.Organization;
 
@@ -21,6 +22,7 @@ public class OrganizationService
   private readonly GameModeDao gameModeDao;
   private readonly GameLevelDao gameLevelDao;
   private readonly DeckListDao deckListDao;
+  private readonly TriggerDao triggerDao;
   private readonly ILogger<OrganizationService> logger;
 
   public OrganizationService(ILogger<OrganizationService> logger)
@@ -33,6 +35,7 @@ public class OrganizationService
     gameModeDao = new GameModeDao();
     gameLevelDao = new GameLevelDao();
     deckListDao = new DeckListDao();
+    triggerDao = new TriggerDao();
     this.logger = logger;
   }
 
@@ -107,6 +110,7 @@ public class OrganizationService
           await gameModeDao.DeleteByTitleVersion(version.RowKey);
           await gameLevelDao.DeleteByTitleVersion(version.RowKey);
           await deckListDao.DeleteByTitleVersion(version.RowKey);
+          await triggerDao.DeleteByTitleVersion(version.RowKey);
         }
 
         await titleVersionDao.DeleteByTitle(title.RowKey);

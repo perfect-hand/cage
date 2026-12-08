@@ -10,6 +10,7 @@ using Cage.Backend.Editor.GameLevel;
 using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
 using Cage.Backend.Editor.Title;
+using Cage.Backend.Editor.Trigger;
 using Cage.Simulation.Types;
 using Cage.Simulation.Events;
 
@@ -24,6 +25,7 @@ public class EndpointTestDao
   private readonly TableClient attributesTableClient;
   private readonly TableClient tagsTableClient;
   private readonly TableClient gameModesTableClient;
+  private readonly TableClient triggersTableClient;
   private readonly TableClient gameLevelsTableClient;
   private readonly TableClient cardTypesTableClient;
   private readonly TableClient cardSetsTableClient;
@@ -40,6 +42,7 @@ public class EndpointTestDao
     tableServiceClient.CreateTableIfNotExists(AttributeDao.AttributesTableName);
     tableServiceClient.CreateTableIfNotExists(TagDao.TagsTableName);
     tableServiceClient.CreateTableIfNotExists(GameModeDao.GameModesTableName);
+    tableServiceClient.CreateTableIfNotExists(TriggerDao.TableName);
     tableServiceClient.CreateTableIfNotExists(GameLevelDao.GameLevelsTableName);
     tableServiceClient.CreateTableIfNotExists(CardTypeDao.CardTypesTableName);
     tableServiceClient.CreateTableIfNotExists(CardSetDao.CardSetsTableName);
@@ -48,6 +51,7 @@ public class EndpointTestDao
     attributesTableClient = tableServiceClient.GetTableClient(AttributeDao.AttributesTableName);
     tagsTableClient = tableServiceClient.GetTableClient(TagDao.TagsTableName);
     gameModesTableClient = tableServiceClient.GetTableClient(GameModeDao.GameModesTableName);
+    triggersTableClient = tableServiceClient.GetTableClient(TriggerDao.TableName);
     gameLevelsTableClient = tableServiceClient.GetTableClient(GameLevelDao.GameLevelsTableName);
     cardTypesTableClient = tableServiceClient.GetTableClient(CardTypeDao.CardTypesTableName);
     cardSetsTableClient = tableServiceClient.GetTableClient(CardSetDao.CardSetsTableName);
@@ -140,17 +144,35 @@ public class EndpointTestDao
     return tag.RowKey;
   }
 
-  public async Task<string> AddGameMode(string titleVersionId, string name, List<Trigger>? triggers = null)
+  public async Task<string> AddGameMode(string titleVersionId, string name, List<TriggerDto>? triggers = null)
   {
-    var gameMode = new GameModeEntity
+    var gameMode = new TableEntity(titleVersionId, Guid.NewGuid().ToString())
     {
-      PartitionKey = titleVersionId,
-      RowKey = Guid.NewGuid().ToString(),
-      Name = name,
-      TriggersJson = JsonSerializer.Serialize(triggers ?? new())
+      ["Name"] = name,
+      ["TriggersJson"] = JsonSerializer.Serialize(triggers ?? new()),
+      ["IsDeleted"] = false
     };
     await gameModesTableClient.AddEntityAsync(gameMode);
     return gameMode.RowKey;
+  }
+
+  public List<TriggerEntity> QueryTriggers(string versionId) =>
+      triggersTableClient.Query<TriggerEntity>(e => e.PartitionKey == versionId).ToList();
+
+  public TableEntity GetRawGameMode(string versionId, string id) =>
+      gameModesTableClient.GetEntity<TableEntity>(versionId, id).Value;
+
+  public async Task AddTriggerSnapshot(string versionId, string ownerType, string ownerId, List<TriggerDto> triggers)
+  {
+    foreach (var trigger in triggers) trigger.Id ??= Guid.NewGuid().ToString();
+    await new TriggerDao().WriteSnapshot(versionId, ownerType, ownerId, triggers);
+  }
+
+  public async Task TombstoneTriggerSnapshot(string versionId)
+  {
+    var manifest = QueryTriggers(versionId).Single(row => row.IsManifest);
+    manifest.IsDeleted = true;
+    await triggersTableClient.UpdateEntityAsync(manifest, manifest.ETag, TableUpdateMode.Replace);
   }
 
   public async Task<string> AddGameLevel(string titleVersionId, string name, int playerCount)
