@@ -85,6 +85,23 @@ export class GameModeTriggers implements OnInit {
     try {
       const desired = structuredClone(this.triggers());
       let persisted = structuredClone(this.persistedTriggers());
+      for (const [index, trigger] of desired.entries()) {
+        if (!trigger.id) {
+          desired[index] = { ...trigger, id: crypto.randomUUID() };
+        }
+      }
+      this.triggers.set(structuredClone(desired));
+
+      const untrackedIds = new Set(
+        desired.flatMap((trigger) => trigger.id && !persisted.some((item) => item.id === trigger.id) ? [trigger.id] : []),
+      );
+      if (untrackedIds.size > 0) {
+        const canonical = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
+        const found = canonical.filter((trigger) => trigger.id && untrackedIds.has(trigger.id));
+        persisted = [...persisted.filter((trigger) => !untrackedIds.has(trigger.id ?? '')), ...found];
+        this.persistedTriggers.set(structuredClone(persisted));
+      }
+
       const desiredIds = new Set(desired.flatMap((trigger) => trigger.id ? [trigger.id] : []));
 
       for (const trigger of persisted) {
@@ -99,15 +116,9 @@ export class GameModeTriggers implements OnInit {
       }
 
       for (const [index, trigger] of desired.entries()) {
-        let candidate = trigger;
-        if (!candidate.id) {
-          candidate = { ...candidate, id: crypto.randomUUID() };
-          desired[index] = candidate;
-          this.triggers.set(structuredClone(desired));
-        }
-        if (!persisted.some((item) => item.id === candidate.id)) {
-          const saved = await firstValueFrom(this.http.post<TriggerDto>(this.triggersUrl(), candidate));
-          desired[index] = { ...candidate, id: saved.id, revision: saved.revision };
+        if (!persisted.some((item) => item.id === trigger.id)) {
+          const saved = await firstValueFrom(this.http.post<TriggerDto>(this.triggersUrl(), trigger));
+          desired[index] = { ...trigger, id: saved.id, revision: saved.revision };
           this.triggers.set(structuredClone(desired));
           persisted = [...persisted, saved];
           this.persistedTriggers.set(structuredClone(persisted));
