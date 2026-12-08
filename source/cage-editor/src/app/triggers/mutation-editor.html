@@ -1,0 +1,40 @@
+<fieldset class="mutation">
+  <legend>Action</legend>
+  <label>Action type
+    <select class="text-input" [value]="mutation.$type" [disabled]="readOnly" (change)="setType($any($event.target).value)">
+      <option value="CompositeMutation">Composite</option>
+      <option value="ForEachEntityMutation">For each entity</option>
+      <option value="RepeatMutation">Repeat</option>
+      <option value="MoveEntityMutation">Move entity</option>
+      <option value="SetIntegerAttributeMutation">Set integer attribute</option>
+      <option value="ShuffleEntityListMutation">Shuffle entity list</option>
+    </select>
+  </label>
+  @for (item of fields(); track item.key) {
+    @if (item.kind === 'text') {
+      <label>{{ item.label }} <input class="text-input" [value]="text(item.key)" [disabled]="readOnly" (input)="setField(item.key, $any($event.target).value)"></label>
+    } @else {
+      <div><strong>{{ item.label }}</strong>
+        <expression-editor [expression]="expression(item.key)" [readOnly]="readOnly" (expressionChange)="setField(item.key, $event)" />
+      </div>
+    }
+  }
+  @if ('mutations' in mutation) {
+    <section aria-label="Nested actions">
+      <h4>Nested actions</h4>
+      @for (child of mutation.mutations; track $index; let i = $index) {
+        <div class="nested-action">
+          <mutation-editor [mutation]="child" [readOnly]="readOnly" (mutationChange)="replace(mutation.mutations, i, $event)" />
+          @if (!readOnly) {
+            <div class="form-actions">
+              <button mat-button type="button" [disabled]="i === 0" (click)="move(mutation.mutations, i, -1)" [attr.aria-label]="'Move nested action ' + (i + 1) + ' up'">Move up</button>
+              <button mat-button type="button" [disabled]="i === mutation.mutations.length - 1" (click)="move(mutation.mutations, i, 1)" [attr.aria-label]="'Move nested action ' + (i + 1) + ' down'">Move down</button>
+              <button mat-button type="button" (click)="remove(mutation.mutations, i)" [attr.aria-label]="'Delete nested action ' + (i + 1)">Delete</button>
+            </div>
+          }
+        </div>
+      }
+      @if (!readOnly) { <button mat-button type="button" (click)="setMutations([...mutation.mutations, newAction()])">Add nested action</button> }
+    </section>
+  }
+</fieldset>

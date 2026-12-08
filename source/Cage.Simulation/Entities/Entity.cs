@@ -1,11 +1,15 @@
 using Cage.Simulation.Types;
+using System.Text.Json.Serialization;
 
 namespace Cage.Simulation.Entities;
 
 public class Entity
 {
+  [JsonInclude]
   public int Id { get; private set; }
+  [JsonInclude]
   public Dictionary<string, TypedValue> Attributes { get; private set; } = new();
+  [JsonInclude]
   public List<string> Tags { get; private set; } = new();
 
   /// <summary>

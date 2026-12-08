@@ -1,6 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 using Cage.Backend.Editor.GameMode;
+using Cage.Simulation.Events;
+using Cage.Simulation.Entities;
+using Cage.Simulation.Expressions;
+using Cage.Simulation.Functions;
+using Cage.Simulation.Mutations;
+using Cage.Simulation.Types;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Cage.Backend.Editor.Tests;
@@ -592,6 +600,237 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     // THEN
     Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     Assert.Empty(testDao.QueryGameModesByTitleVersion(deletedParent));
+  }
+
+  [Fact]
+  public async Task CreatesGameModeWithPolymorphicTriggers()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var triggers = SampleTriggers();
+
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId),
+        new GameModeDto { Name = "Classic", Triggers = triggers });
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    var created = (await response.Content.ReadFromJsonAsync<GameModeDto>())!;
+    Assert.Equal(JsonSerializer.Serialize(triggers), JsonSerializer.Serialize(created.Triggers));
+    Assert.Equal(JsonSerializer.Serialize(triggers), Assert.Single(testDao.QueryGameModesByTitleVersion(versionId)).TriggersJson);
+  }
+
+  [Fact]
+  public async Task ReadsStoredTriggers()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var triggers = SampleTriggers();
+    var id = await testDao.AddGameMode(versionId, "Classic", triggers);
+
+    // WHEN
+    var response = await httpClient.GetAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}");
+
+    // THEN
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    var mode = (await response.Content.ReadFromJsonAsync<GameModeDto>())!;
+    Assert.Equal(JsonSerializer.Serialize(triggers), JsonSerializer.Serialize(mode.Triggers));
+  }
+
+  [Fact]
+  public async Task NameOnlyUpdatePreservesTriggers()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var triggers = SampleTriggers();
+    var id = await testDao.AddGameMode(versionId, "Classic", triggers);
+
+    // WHEN
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}",
+        new GameModeDto { Name = "Renamed" });
+
+    // THEN
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    Assert.Equal(JsonSerializer.Serialize(triggers), Assert.Single(testDao.QueryGameModesByTitleVersion(versionId)).TriggersJson);
+  }
+
+  [Fact]
+  public async Task NullTriggersOnUpdatePreserveTriggers()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var triggers = SampleTriggers();
+    var id = await testDao.AddGameMode(versionId, "Classic", triggers);
+    var body = new StringContent("{\"name\":\"Renamed\",\"triggers\":null}", Encoding.UTF8, "application/json");
+
+    // WHEN
+    var response = await httpClient.PutAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}", body);
+
+    // THEN
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    Assert.Equal(JsonSerializer.Serialize(triggers), Assert.Single(testDao.QueryGameModesByTitleVersion(versionId)).TriggersJson);
+  }
+
+  [Fact]
+  public async Task CreatesGameModeWithEmptyTriggersByDefault()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId), new GameModeDto { Name = "Classic" });
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    Assert.Empty((await response.Content.ReadFromJsonAsync<GameModeDto>())!.Triggers!);
+  }
+
+  [Fact]
+  public async Task UpdateCanClearTriggers()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var id = await testDao.AddGameMode(versionId, "Classic", SampleTriggers());
+
+    // WHEN
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}",
+        new GameModeDto { Name = "Classic", Triggers = new() });
+
+    // THEN
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    Assert.Equal("[]", Assert.Single(testDao.QueryGameModesByTitleVersion(versionId)).TriggersJson);
+  }
+
+  [Fact]
+  public async Task ParentTriggerUpdatePreservesChildSnapshot()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var parent = testDao.GetInitialVersionId(titleId);
+    var triggers = SampleTriggers();
+    var id = await testDao.AddGameMode(parent, "Classic", triggers);
+    var child = await testDao.AddVersion(titleId, "Child", parent);
+
+    // WHEN
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, parent)}/{id}",
+        new GameModeDto { Name = "Classic", Triggers = new() });
+
+    // THEN
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    Assert.Equal(JsonSerializer.Serialize(triggers), Assert.Single(testDao.QueryGameModesByTitleVersion(child)).TriggersJson);
+  }
+
+  [Theory]
+  [InlineData(true)]
+  [InlineData(false)]
+  public async Task RejectsOversizedTriggers(bool create)
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var id = await testDao.AddGameMode(versionId, "Classic");
+    var triggers = SampleTriggers();
+    triggers[0].Conditions[0].Right = new LiteralExpression(new TypedValue(new string('a', GameModeService.MaximumTriggersJsonPropertySize / 2)));
+    var dto = new GameModeDto { Name = "Classic", Triggers = triggers };
+    var path = GameModesPath(organizationId, titleId, versionId);
+
+    // WHEN
+    var response = create ? await httpClient.PostAsJsonAsync(path, dto) : await httpClient.PutAsJsonAsync($"{path}/{id}", dto);
+
+    // THEN
+    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    Assert.Equal("[]", Assert.Single(testDao.QueryGameModesByTitleVersion(versionId)).TriggersJson);
+  }
+
+  [Theory]
+  [InlineData("[null]")]
+  [InlineData("[{\"eventName\":\"E\",\"actions\":[{}]}]")]
+  [InlineData("[{\"eventName\":\"E\",\"conditions\":[{\"left\":{},\"right\":{}}]}]")]
+  [InlineData("[{\"eventName\":\"E\",\"actions\":[{\"$type\":\"Mutation\"}]}]")]
+  [InlineData("[{\"eventName\":\"Unknown\",\"conditions\":[],\"actions\":[]}]")]
+  [InlineData("[{\"eventName\":\"MatchInitializationEvent\",\"actions\":[{\"$type\":\"RepeatMutation\"}]}]")]
+  [InlineData("[{\"eventName\":\"MatchInitializationEvent\",\"actions\":[{\"$type\":\"RepeatMutation\",\"times\":{\"$type\":\"FunctionExpression\",\"function\":{\"$type\":\"AddFunction\"}}}]}]")]
+  [InlineData("[{\"eventName\":\"MatchInitializationEvent\",\"actions\":[{\"$type\":\"CompositeMutation\",\"mutations\":null}]}]")]
+  [InlineData("[{\"eventName\":\"MatchInitializationEvent\",\"conditions\":[{\"left\":{\"$type\":\"LiteralExpression\",\"value\":{\"type\":\"Entity\",\"value\":null}},\"right\":{\"$type\":\"VariableExpression\",\"name\":\"x\"}}]}]")]
+  public async Task RejectsMalformedTriggers(string triggersJson)
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var body = new StringContent($"{{\"name\":\"Classic\",\"triggers\":{triggersJson}}}", Encoding.UTF8, "application/json");
+
+    // WHEN
+    var response = await httpClient.PostAsync(GameModesPath(organizationId, titleId, versionId), body);
+
+    // THEN
+    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    Assert.Empty(testDao.QueryGameModesByTitleVersion(versionId));
+  }
+
+  private static List<Trigger> SampleTriggers()
+  {
+    var entity = new Entity(42);
+    entity.Tags.Add("Player");
+    entity.Attributes["Health"] = new TypedValue(10);
+    Expression player = new VariableExpression("player");
+    Expression deck = new FunctionExpression(new EntityAttributeValueFunction
+    {
+      Entity = player,
+      AttributeName = new LiteralExpression(new TypedValue("Deck"))
+    });
+    return
+      new()
+      {
+        new Trigger
+        {
+          EventName = "MatchInitializationEvent",
+          Conditions = new()
+          {
+            new ExpressionCondition
+            {
+              Left = new VariableExpression("player"),
+              Operator = ComparisonOperator.Equal,
+              Right = new LiteralExpression(new TypedValue(entity))
+            },
+            new ExpressionCondition
+            {
+              Left = new LiteralExpression(new TypedValue(new List<Entity> { entity })),
+              Right = new LiteralExpression(new TypedValue(1))
+            }
+          },
+          Actions = new()
+          {
+            new ForEachEntityMutation
+            {
+              LoopVariable = "player",
+              EntityList = new FunctionExpression(new FindEntitiesByTagFunction { Tag = new LiteralExpression(new TypedValue("Player")) }),
+              Mutations = new()
+              {
+                new ShuffleEntityListMutation { Entity = player, Attribute = "Deck" },
+                new RepeatMutation
+                {
+                  Times = new LiteralExpression(new TypedValue(2)),
+                  Mutations = new()
+                  {
+                    new MoveEntityMutation
+                    {
+                      EntityToMove = new FunctionExpression(new EntityAtIndexFunction { EntityList = deck, ListIndex = new LiteralExpression(new TypedValue(0)) }),
+                      SourceEntity = player, SourceAttribute = "Deck", TargetEntity = player, TargetAttribute = "Hand"
+                    }
+                  }
+                },
+                new SetIntegerAttributeMutation { Entity = player, Attribute = "Health", NewValue = new LiteralExpression(new TypedValue(10)) }
+              }
+            }
+          }
+        }
+      };
   }
 
   private static string GameModesPath(string organizationId, string titleId, string versionId)

@@ -1,0 +1,51 @@
+<fieldset class="expression">
+  <legend>Expression</legend>
+  <label>Expression type
+    <select class="text-input" [value]="expression.$type" [disabled]="readOnly" (change)="setType($any($event.target).value)">
+      <option value="LiteralExpression">Literal</option>
+      <option value="VariableExpression">Variable</option>
+      <option value="FunctionExpression">Function</option>
+    </select>
+  </label>
+  @switch (expression.$type) {
+    @case ('VariableExpression') {
+      <label>Variable name <input class="text-input" [value]="expression.name" [disabled]="readOnly" (input)="emit({ $type: 'VariableExpression', name: $any($event.target).value })"></label>
+      <p>Use a surrounding loop variable or an event variable. Integer attribute change events expose eventEntity, eventAttribute, eventOldValue and eventNewValue.</p>
+    }
+    @case ('LiteralExpression') {
+      <label>Value type
+        <select class="text-input" [value]="expression.value.type" [disabled]="readOnly" (change)="setLiteralType($any($event.target).value)">
+          <option value="Int">Integer</option><option value="String">Text</option><option value="Entity">Entity</option><option value="EntityList">Entity list</option>
+        </select>
+      </label>
+      @if (expression.value.type === 'Entity' || expression.value.type === 'EntityList') {
+        <p>Enter an entity with id, attributes and tags, or an array of such entities.</p>
+        <label>Value (JSON)
+          <textarea class="text-input" [value]="expression.value.value | json" [disabled]="readOnly" [attr.aria-invalid]="jsonError" (change)="setEntityJson($any($event.target))"></textarea>
+        </label>
+        @if (jsonError) { <p class="field-error" role="alert">Invalid entity JSON. The previous value has been restored.</p> }
+      } @else {
+        <label>Value
+          @if (expression.value.type === 'Int') {
+            <input class="text-input" type="text" inputmode="numeric" [value]="expression.value.value" [disabled]="readOnly" [attr.aria-invalid]="integerError" (change)="setLiteral($any($event.target))">
+          } @else {
+            <input class="text-input" type="text" [value]="expression.value.value" [disabled]="readOnly" (input)="setLiteral($any($event.target))">
+          }
+        </label>
+        @if (integerError) { <p class="field-error" role="alert">Enter a signed 32-bit integer. The previous value has been restored.</p> }
+      }
+    }
+    @case ('FunctionExpression') {
+      <label>Function
+        <select class="text-input" [value]="expression.function.$type" [disabled]="readOnly" (change)="setFunction($any($event.target).value)">
+          <option value="AddFunction">Add</option><option value="EntityAtIndexFunction">Entity at index</option><option value="EntityAttributeValueFunction">Entity attribute value</option><option value="FindEntitiesByTagFunction">Find entities by tag</option>
+        </select>
+      </label>
+      @for (item of fields(expression.function); track item.key) {
+        <div><strong>{{ item.label }}</strong>
+          <expression-editor [expression]="field(expression.function, item.key)" [readOnly]="readOnly" (expressionChange)="setFunctionField(expression.function, item.key, $event)" />
+        </div>
+      }
+    }
+  }
+</fieldset>

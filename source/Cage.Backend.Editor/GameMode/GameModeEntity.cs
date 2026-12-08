@@ -11,5 +11,6 @@ public class GameModeEntity : ITableEntity, IVersionedTitleEntity
   public DateTimeOffset? Timestamp { get; set; }
   public ETag ETag { get; set; }
   public required string Name { get; set; }
+  public string TriggersJson { get; set; } = "[]";
   public bool IsDeleted { get; set; }
 }

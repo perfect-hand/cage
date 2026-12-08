@@ -1,0 +1,67 @@
+<section aria-label="Triggers">
+  <h2>Triggers</h2>
+  @if (triggers.length === 0) { <p>No triggers.</p> }
+  @for (trigger of triggers; track $index; let i = $index) {
+    <fieldset class="trigger">
+      <legend>Trigger {{ i + 1 }}</legend>
+      <label>Event name
+        <select class="text-input" [value]="trigger.eventName" [disabled]="readOnly" (change)="replaceTrigger(i, { ...trigger, eventName: $any($event.target).value })">
+          @if (trigger.eventName !== 'MatchInitializationEvent' && trigger.eventName !== 'IntegerAttributeChangedEvent') {
+            <option [value]="trigger.eventName">{{ trigger.eventName }} (unknown event)</option>
+          }
+          <option value="MatchInitializationEvent">Match initialization</option>
+          <option value="IntegerAttributeChangedEvent">Integer attribute changed</option>
+        </select>
+      </label>
+      <section aria-label="Conditions">
+        <h3>Conditions</h3>
+        <p>All conditions must be true. An empty list always matches.</p>
+        @for (condition of trigger.conditions; track $index; let j = $index) {
+          <fieldset class="condition">
+            <legend>Condition {{ j + 1 }}</legend>
+            <div><strong>Left</strong><expression-editor [expression]="condition.left" [readOnly]="readOnly" (expressionChange)="replaceCondition(i, trigger, j, { ...condition, left: $event })" /></div>
+            <label>Comparison
+              <select class="text-input" [value]="condition.operator" [disabled]="readOnly" (change)="replaceCondition(i, trigger, j, { ...condition, operator: operator($any($event.target).value) })">
+                <option value="0">Equal</option><option value="1">Not equal</option><option value="2">Less than</option><option value="3">Less than or equal</option><option value="4">Greater than</option><option value="5">Greater than or equal</option>
+              </select>
+            </label>
+            <div><strong>Right</strong><expression-editor [expression]="condition.right" [readOnly]="readOnly" (expressionChange)="replaceCondition(i, trigger, j, { ...condition, right: $event })" /></div>
+            @if (!readOnly) {
+              <div class="form-actions">
+                <button mat-button type="button" [disabled]="j === 0" (click)="moveCondition(i, trigger, j, -1)" [attr.aria-label]="'Move condition ' + (j + 1) + ' up'">Move up</button>
+                <button mat-button type="button" [disabled]="j === trigger.conditions.length - 1" (click)="moveCondition(i, trigger, j, 1)" [attr.aria-label]="'Move condition ' + (j + 1) + ' down'">Move down</button>
+                <button mat-button type="button" (click)="removeCondition(i, trigger, j)" [attr.aria-label]="'Delete condition ' + (j + 1)">Delete condition</button>
+              </div>
+            }
+          </fieldset>
+        }
+        @if (!readOnly) { <button mat-button type="button" (click)="addCondition(i, trigger)">Add condition</button> }
+      </section>
+      <section aria-label="Actions">
+        <h3>Actions</h3>
+        <p>Actions execute in order.</p>
+        @for (action of trigger.actions; track $index; let j = $index) {
+          <div class="nested-action">
+            <mutation-editor [mutation]="action" [readOnly]="readOnly" (mutationChange)="replaceAction(i, trigger, j, $event)" />
+            @if (!readOnly) {
+              <div class="form-actions">
+                <button mat-button type="button" [disabled]="j === 0" (click)="moveAction(i, trigger, j, -1)" [attr.aria-label]="'Move action ' + (j + 1) + ' up'">Move up</button>
+                <button mat-button type="button" [disabled]="j === trigger.actions.length - 1" (click)="moveAction(i, trigger, j, 1)" [attr.aria-label]="'Move action ' + (j + 1) + ' down'">Move down</button>
+                <button mat-button type="button" (click)="removeAction(i, trigger, j)" [attr.aria-label]="'Delete action ' + (j + 1)">Delete action</button>
+              </div>
+            }
+          </div>
+        }
+        @if (!readOnly) { <button mat-button type="button" (click)="addAction(i, trigger)">Add action</button> }
+      </section>
+      @if (!readOnly) {
+        <div class="form-actions">
+          <button mat-button type="button" [disabled]="i === 0" (click)="moveTrigger(i, -1)" [attr.aria-label]="'Move trigger ' + (i + 1) + ' up'">Move up</button>
+          <button mat-button type="button" [disabled]="i === triggers.length - 1" (click)="moveTrigger(i, 1)" [attr.aria-label]="'Move trigger ' + (i + 1) + ' down'">Move down</button>
+          <button mat-button type="button" (click)="removeTrigger(i)" [attr.aria-label]="'Delete trigger ' + (i + 1)">Delete trigger</button>
+        </div>
+      }
+    </fieldset>
+  }
+  @if (!readOnly) { <button mat-button type="button" (click)="addTrigger()">Add trigger</button> }
+</section>

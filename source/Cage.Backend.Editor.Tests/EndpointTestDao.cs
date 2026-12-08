@@ -11,6 +11,7 @@ using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
 using Cage.Backend.Editor.Title;
 using Cage.Simulation.Types;
+using Cage.Simulation.Events;
 
 namespace Cage.Backend.Editor.Tests;
 
@@ -139,13 +140,14 @@ public class EndpointTestDao
     return tag.RowKey;
   }
 
-  public async Task<string> AddGameMode(string titleVersionId, string name)
+  public async Task<string> AddGameMode(string titleVersionId, string name, List<Trigger>? triggers = null)
   {
     var gameMode = new GameModeEntity
     {
       PartitionKey = titleVersionId,
       RowKey = Guid.NewGuid().ToString(),
-      Name = name
+      Name = name,
+      TriggersJson = JsonSerializer.Serialize(triggers ?? new())
     };
     await gameModesTableClient.AddEntityAsync(gameMode);
     return gameMode.RowKey;

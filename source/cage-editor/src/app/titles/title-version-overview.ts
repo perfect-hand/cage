@@ -55,6 +55,7 @@ export class TitleVersionOverview implements OnInit {
   readonly cardSetCount = signal(0);
   readonly cardCount = signal(0);
   readonly gameModeCount = signal(0);
+  readonly triggerCount = signal(0);
   readonly gameLevelCount = signal(0);
   readonly deckListCount = signal(0);
   readonly isLoading = signal(true);
@@ -94,6 +95,7 @@ export class TitleVersionOverview implements OnInit {
       this.cardSetCount.set(cardSets.length);
       this.cardTypeCount.set(cardTypes.length);
       this.gameModeCount.set(gameModes.length);
+      this.triggerCount.set(gameModes.reduce((count, gameMode) => count + (gameMode.triggers?.length ?? 0), 0));
       this.gameLevelCount.set(gameLevels.length);
       this.deckListCount.set(deckLists.length);
       this.cardCount.set(cardSets.reduce((count, cardSet) => count + cardSet.cardCount, 0));
