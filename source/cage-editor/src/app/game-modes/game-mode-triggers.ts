@@ -84,7 +84,7 @@ export class GameModeTriggers implements OnInit {
     this.saveFailed.set(false);
     try {
       const desired = structuredClone(this.triggers());
-      const persisted = this.persistedTriggers();
+      let persisted = structuredClone(this.persistedTriggers());
       const desiredIds = new Set(desired.flatMap((trigger) => trigger.id ? [trigger.id] : []));
 
       for (const trigger of persisted) {
@@ -93,34 +93,39 @@ export class GameModeTriggers implements OnInit {
             `${this.triggersUrl()}/${trigger.id}`,
             { headers: new HttpHeaders({ 'If-Match': trigger.revision ?? '' }) },
           ));
+          persisted = persisted.filter((item) => item.id !== trigger.id);
+          this.persistedTriggers.set(structuredClone(persisted));
         }
       }
 
-      const created = new Map<number, TriggerDto>();
       for (const [index, trigger] of desired.entries()) {
         if (!trigger.id) {
           const saved = await firstValueFrom(this.http.post<TriggerDto>(this.triggersUrl(), trigger));
-          created.set(index, saved);
+          desired[index] = { ...trigger, id: saved.id, revision: saved.revision };
+          this.triggers.set(structuredClone(desired));
+          persisted = [...persisted, saved];
+          this.persistedTriggers.set(structuredClone(persisted));
         }
       }
 
-      const savedTriggers: TriggerDto[] = [];
       for (const [index, trigger] of desired.entries()) {
         const previous = trigger.id
           ? persisted.find((item) => item.id === trigger.id)
-          : created.get(index);
+          : undefined;
         if (!previous?.id) {
           throw new Error('Saved trigger identity was not returned.');
         }
         const updated = { ...trigger, id: previous.id, order: index };
         if (!previous.revision || !this.sameDefinition(previous, updated)) {
-          savedTriggers.push(await firstValueFrom(this.http.put<TriggerDto>(
+          const saved = await firstValueFrom(this.http.put<TriggerDto>(
             `${this.triggersUrl()}/${previous.id}`,
             updated,
             { headers: new HttpHeaders({ 'If-Match': previous.revision ?? '' }) },
-          )));
-        } else {
-          savedTriggers.push(previous);
+          ));
+          desired[index] = saved;
+          this.triggers.set(structuredClone(desired));
+          persisted = persisted.map((item) => item.id === saved.id ? saved : item);
+          this.persistedTriggers.set(structuredClone(persisted));
         }
       }
 
