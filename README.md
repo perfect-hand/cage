@@ -3,10 +3,11 @@ Backend, editor frontend and libraries of the CArd Game Engine (CAGE).
 
 ## Game mode triggers
 
-Game mode requests and responses use `triggers: [{ id?, eventName, conditions, actions }]`.
-The server assigns IDs to new triggers; clients should retain them when editing or reordering.
-`PUT` of a game mode returns HTTP 200 with the complete saved `GameModeDto`, including
-trigger IDs. Omitting `triggers` or sending `null` preserves the collection; `[]` clears it.
+Triggers are a separate resource from game modes. Read and replace a game's trigger
+collection at `/organizations/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers`
+using `GET` and `PUT`. Each trigger has an ID, event name, conditions and actions; the server
+assigns IDs to new triggers, and clients retain them when editing or reordering. Game-mode
+requests and responses contain only game-mode data.
 
 The Azure Table `Triggers` stores owner-independent snapshots keyed by title version, owner
 type and owner ID. A manifest identifies the active generation and its row count, including
@@ -14,9 +15,6 @@ for empty collections; each definition occupies a separate ordered row. Before c
 snapshot the service snapshots direct children without their own manifest, so descendants
 retain their prior state. Trigger definitions have a per-row size limit, not a collection
 size limit. Physical version, title and organization deletion removes their trigger rows.
-Legacy game mode `TriggersJson` is read until a manifest exists and is removed from the
-game mode row only after a snapshot has been written. Legacy IDs are deterministic until
-the first write. Readers give an existing manifest precedence over legacy JSON.
 
 ## Development Environment Setup
 

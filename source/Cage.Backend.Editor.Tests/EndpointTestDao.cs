@@ -1,5 +1,5 @@
-using System.Text.Json;
 using Azure.Data.Tables;
+using System.Text.Json;
 using Cage.Backend.Editor.Attribute;
 using Cage.Backend.Editor.CardType;
 using Cage.Backend.Editor.CardSet;
@@ -149,18 +149,18 @@ public class EndpointTestDao
     var gameMode = new TableEntity(titleVersionId, Guid.NewGuid().ToString())
     {
       ["Name"] = name,
-      ["TriggersJson"] = JsonSerializer.Serialize(triggers ?? new()),
       ["IsDeleted"] = false
     };
     await gameModesTableClient.AddEntityAsync(gameMode);
+    if (triggers is not null)
+    {
+      await AddTriggerSnapshot(titleVersionId, GameModeService.TriggerOwnerType, gameMode.RowKey, triggers);
+    }
     return gameMode.RowKey;
   }
 
   public List<TriggerEntity> QueryTriggers(string versionId) =>
       triggersTableClient.Query<TriggerEntity>(e => e.PartitionKey == versionId).ToList();
-
-  public TableEntity GetRawGameMode(string versionId, string id) =>
-      gameModesTableClient.GetEntity<TableEntity>(versionId, id).Value;
 
   public async Task AddTriggerSnapshot(string versionId, string ownerType, string ownerId, List<TriggerDto> triggers)
   {

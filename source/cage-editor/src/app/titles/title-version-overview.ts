@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,8 +18,10 @@ import { CardSetsService } from '../card-sets/card-sets-service';
 import { GameModesService } from '../game-modes/game-modes-service';
 import { GameLevelsService } from '../game-levels/game-levels-service';
 import { DeckListsService } from '../deck-lists/deck-lists-service';
+import { TriggerDto } from '../triggers/trigger-model';
 import { TitleVersionDto } from './title-versions-model';
 import { TitleVersionsService } from './title-versions-service';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'title-version-overview',
@@ -29,6 +32,7 @@ import { TitleVersionsService } from './title-versions-service';
 })
 export class TitleVersionOverview implements OnInit {
   private readonly versionsService = inject(TitleVersionsService);
+  private readonly http = inject(HttpClient);
   private readonly attributesService = inject(AttributesService);
   private readonly tagsService = inject(TagsService);
   private readonly cardTypesService = inject(CardTypesService);
@@ -95,7 +99,12 @@ export class TitleVersionOverview implements OnInit {
       this.cardSetCount.set(cardSets.length);
       this.cardTypeCount.set(cardTypes.length);
       this.gameModeCount.set(gameModes.length);
-      this.triggerCount.set(gameModes.reduce((count, gameMode) => count + (gameMode.triggers?.length ?? 0), 0));
+      const triggerCollections = await Promise.all(gameModes.map((gameMode) =>
+        firstValueFrom(this.http.get<TriggerDto[]>(
+          `/organizations/${this.organizationId()}/titles/${this.titleId()}/versions/${version.id}/game-modes/${gameMode.id}/triggers`,
+        )),
+      ));
+      this.triggerCount.set(triggerCollections.reduce((count, triggers) => count + triggers.length, 0));
       this.gameLevelCount.set(gameLevels.length);
       this.deckListCount.set(deckLists.length);
       this.cardCount.set(cardSets.reduce((count, cardSet) => count + cardSet.cardCount, 0));

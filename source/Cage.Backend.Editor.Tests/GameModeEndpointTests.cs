@@ -194,7 +194,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
         new GameModeDto { Name = "New" });
 
     // THEN
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     Assert.Equal("New", Assert.Single(testDao.QueryGameModesByTitleVersion(versionId)).Name);
   }
 
@@ -484,7 +484,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
         : await httpClient.DeleteAsync(path);
 
     // THEN
-    Assert.Equal(action == "update" ? HttpStatusCode.OK : HttpStatusCode.NoContent, response.StatusCode);
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     var snapshot = Assert.Single(testDao.QueryGameModesByTitleVersion(child));
     Assert.Equal(id, snapshot.RowKey);
     Assert.Equal("Classic", snapshot.Name);
@@ -620,17 +620,22 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var triggers = SampleTriggers();
 
     // WHEN
-    var response = await httpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId),
-        new GameModeDto { Name = "Classic", Triggers = triggers });
+    var createResponse = await httpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId),
+        new GameModeDto { Name = "Classic" });
 
     // THEN
-    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    var created = (await response.Content.ReadFromJsonAsync<GameModeDto>())!;
-    Assert.All(created.Triggers!, trigger => Assert.NotNull(trigger.Id));
-    created.Triggers!.ForEach(trigger => trigger.Id = null);
-    Assert.Equal(JsonSerializer.Serialize(triggers), JsonSerializer.Serialize(created.Triggers));
+    Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
+    var created = (await createResponse.Content.ReadFromJsonAsync<GameModeDto>())!;
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{created.Id}/triggers", triggers);
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    var saved = (await response.Content.ReadFromJsonAsync<List<TriggerDto>>())!;
+    Assert.All(saved, trigger => Assert.NotNull(trigger.Id));
+    Assert.Equal(JsonSerializer.Serialize(triggers), JsonSerializer.Serialize(saved.Select(trigger =>
+    {
+      trigger.Id = null;
+      return trigger;
+    })));
     Assert.Single(testDao.QueryTriggers(versionId), row => !row.IsManifest);
-    Assert.False(testDao.GetRawGameMode(versionId, created.Id!).ContainsKey("TriggersJson"));
   }
 
   [Fact]
@@ -643,13 +648,46 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var id = await testDao.AddGameMode(versionId, "Classic", triggers);
 
     // WHEN
-    var response = await httpClient.GetAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}");
+    var response = await httpClient.GetAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}/triggers");
 
     // THEN
     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    var mode = (await response.Content.ReadFromJsonAsync<GameModeDto>())!;
-    Assert.Equal(triggers[0].EventName, Assert.Single(mode.Triggers!).EventName);
-    Assert.NotNull(mode.Triggers![0].Id);
+    var saved = (await response.Content.ReadFromJsonAsync<List<TriggerDto>>())!;
+    Assert.Equal(triggers[0].EventName, Assert.Single(saved).EventName);
+    Assert.NotNull(saved[0].Id);
+  }
+
+  [Fact]
+  public async Task FailsToReadGameModeTriggersWithoutAuthentication()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var id = await testDao.AddGameMode(versionId, "Classic");
+
+    // WHEN
+    var response = await unauthorizedHttpClient.GetAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}/triggers");
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task FailsToUpdateGameModeTriggersInForeignOrganization()
+  {
+    // GIVEN
+    var organizationId = Guid.NewGuid().ToString();
+    await testDao.AddUserToOrganization(TestAuthHandler.TestUser, organizationId, "Foreign");
+    var titleId = await testDao.AddTitle(Guid.NewGuid().ToString(), "Title");
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var id = await testDao.AddGameMode(versionId, "Classic");
+
+    // WHEN
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}/triggers", SampleTriggers());
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    Assert.Empty(testDao.QueryTriggers(versionId));
   }
 
   [Fact]
@@ -666,27 +704,9 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
         new GameModeDto { Name = "Renamed" });
 
     // THEN
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.Equal(triggers[0].EventName, Assert.Single((await response.Content.ReadFromJsonAsync<GameModeDto>())!.Triggers!).EventName);
-    Assert.False(testDao.GetRawGameMode(versionId, id).ContainsKey("TriggersJson"));
-  }
-
-  [Fact]
-  public async Task NullTriggersOnUpdatePreserveTriggers()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    var triggers = SampleTriggers();
-    var id = await testDao.AddGameMode(versionId, "Classic", triggers);
-    var body = new StringContent("{\"name\":\"Renamed\",\"triggers\":null}", Encoding.UTF8, "application/json");
-
-    // WHEN
-    var response = await httpClient.PutAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}", body);
-
-    // THEN
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.Equal(triggers[0].EventName, Assert.Single((await response.Content.ReadFromJsonAsync<GameModeDto>())!.Triggers!).EventName);
+    Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    var triggerResponse = await httpClient.GetAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}/triggers");
+    Assert.Equal(triggers[0].EventName, Assert.Single((await triggerResponse.Content.ReadFromJsonAsync<List<TriggerDto>>())!).EventName);
   }
 
   [Fact]
@@ -701,7 +721,9 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
     // THEN
     Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    Assert.Empty((await response.Content.ReadFromJsonAsync<GameModeDto>())!.Triggers!);
+    var created = (await response.Content.ReadFromJsonAsync<GameModeDto>())!;
+    var triggersResponse = await httpClient.GetAsync($"{GameModesPath(organizationId, titleId, versionId)}/{created.Id}/triggers");
+    Assert.Empty((await triggersResponse.Content.ReadFromJsonAsync<List<TriggerDto>>())!);
   }
 
   [Fact]
@@ -713,12 +735,12 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var id = await testDao.AddGameMode(versionId, "Classic", SampleTriggers());
 
     // WHEN
-    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}",
-        new GameModeDto { Name = "Classic", Triggers = new() });
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}/triggers",
+        new List<TriggerDto>());
 
     // THEN
     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.Empty((await response.Content.ReadFromJsonAsync<GameModeDto>())!.Triggers!);
+    Assert.Empty((await response.Content.ReadFromJsonAsync<List<TriggerDto>>())!);
   }
 
   [Fact]
@@ -732,18 +754,16 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var child = await testDao.AddVersion(titleId, "Child", parent);
 
     // WHEN
-    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, parent)}/{id}",
-        new GameModeDto { Name = "Classic", Triggers = new() });
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, parent)}/{id}/triggers",
+        new List<TriggerDto>());
 
     // THEN
     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     Assert.Single(testDao.QueryTriggers(child), row => !row.IsManifest);
   }
 
-  [Theory]
-  [InlineData(true)]
-  [InlineData(false)]
-  public async Task RejectsOversizedTriggers(bool create)
+  [Fact]
+  public async Task RejectsOversizedTrigger()
   {
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
@@ -751,11 +771,8 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var id = await testDao.AddGameMode(versionId, "Classic");
     var triggers = SampleTriggers();
     triggers[0].Conditions[0].Right = new LiteralExpression(new TypedValue(new string('a', TriggerService.MaximumTriggerJsonPropertySize / 2)));
-    var dto = new GameModeDto { Name = "Classic", Triggers = triggers };
-    var path = GameModesPath(organizationId, titleId, versionId);
-
     // WHEN
-    var response = create ? await httpClient.PostAsJsonAsync(path, dto) : await httpClient.PutAsJsonAsync($"{path}/{id}", dto);
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}/triggers", triggers);
 
     // THEN
     Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -777,14 +794,15 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
     var versionId = testDao.GetInitialVersionId(titleId);
-    var body = new StringContent($"{{\"name\":\"Classic\",\"triggers\":{triggersJson}}}", Encoding.UTF8, "application/json");
+    var id = await testDao.AddGameMode(versionId, "Classic");
+    var body = new StringContent(triggersJson, Encoding.UTF8, "application/json");
 
     // WHEN
-    var response = await httpClient.PostAsync(GameModesPath(organizationId, titleId, versionId), body);
+    var response = await httpClient.PutAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}/triggers", body);
 
     // THEN
     Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    Assert.Empty(testDao.QueryGameModesByTitleVersion(versionId));
+    Assert.Empty(testDao.QueryTriggers(versionId));
   }
 
   [Fact]
@@ -804,13 +822,12 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     triggers.Reverse();
 
     // WHEN
-    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}",
-        new GameModeDto { Name = "Classic", Triggers = triggers });
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}/triggers", triggers);
 
     // THEN
     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    var saved = (await response.Content.ReadFromJsonAsync<GameModeDto>())!;
-    Assert.Equal(ids, saved.Triggers!.Select(t => t.Id));
+    var saved = (await response.Content.ReadFromJsonAsync<List<TriggerDto>>())!;
+    Assert.Equal(ids, saved.Select(t => t.Id));
     Assert.Equal(ids, testDao.QueryTriggers(versionId).Where(row => !row.IsManifest).OrderBy(row => row.Order).Select(row => row.TriggerId));
     Assert.Equal(3, testDao.QueryTriggers(versionId).Count);
   }
@@ -825,49 +842,13 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var child = await testDao.AddVersion(titleId, "Child", parent);
 
     // WHEN
-    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, parent)}/{id}",
-        new GameModeDto { Name = "Classic", Triggers = SampleTriggers() });
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, parent)}/{id}/triggers", SampleTriggers());
 
     // THEN
     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     var manifest = Assert.Single(testDao.QueryTriggers(child));
     Assert.True(manifest.IsManifest);
     Assert.Equal(0, manifest.Count);
-  }
-
-  [Fact]
-  public async Task LegacyReadDoesNotRemoveInlineData()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    var id = await testDao.AddGameMode(versionId, "Classic", SampleTriggers());
-
-    // WHEN
-    var response = await httpClient.GetAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}");
-
-    // THEN
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.NotNull(Assert.Single((await response.Content.ReadFromJsonAsync<GameModeDto>())!.Triggers!).Id);
-    Assert.True(testDao.GetRawGameMode(versionId, id).ContainsKey("TriggersJson"));
-    Assert.Empty(testDao.QueryTriggers(versionId));
-  }
-
-  [Fact]
-  public async Task ExistingManifestTakesPrecedenceOverLegacyPayload()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    var id = await testDao.AddGameMode(versionId, "Classic", SampleTriggers());
-    await testDao.AddTriggerSnapshot(versionId, GameModeService.TriggerOwnerType, id, new());
-
-    // WHEN
-    var response = await httpClient.GetAsync($"{GameModesPath(organizationId, titleId, versionId)}/{id}");
-
-    // THEN
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    Assert.Empty((await response.Content.ReadFromJsonAsync<GameModeDto>())!.Triggers!);
   }
 
   [Fact]
@@ -882,11 +863,11 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     triggers[1].Conditions[0].Right = new LiteralExpression(new TypedValue(new string('b', TriggerService.MaximumTriggerJsonPropertySize / 3)));
 
     // WHEN
-    var response = await httpClient.PostAsJsonAsync(GameModesPath(organizationId, titleId, versionId),
-        new GameModeDto { Name = "Classic", Triggers = triggers });
+    var gameModeId = await testDao.AddGameMode(versionId, "Classic");
+    var response = await httpClient.PutAsJsonAsync($"{GameModesPath(organizationId, titleId, versionId)}/{gameModeId}/triggers", triggers);
 
     // THEN
-    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     Assert.Equal(2, testDao.QueryTriggers(versionId).Count(row => !row.IsManifest));
   }
 

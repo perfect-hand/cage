@@ -31,12 +31,6 @@ public class GameModeDao : VersionedTitleEntityDao<GameModeEntity>
     return response.HasValue ? response.Value : null;
   }
 
-  public async Task<string?> GetLegacyTriggers(string titleVersionId, string gameModeId)
-  {
-    var response = await gameModesTableClient.GetEntityIfExistsAsync<TableEntity>(titleVersionId, gameModeId);
-    return response.HasValue && response.Value is { } entity && entity.TryGetValue("TriggersJson", out var value) ? value as string : null;
-  }
-
   public override async Task Update(string titleVersionId, GameModeEntity gameMode)
   {
     gameMode.PartitionKey = titleVersionId;

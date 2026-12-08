@@ -16,7 +16,7 @@ public class TriggerServiceTests : EndpointTest, IClassFixture<WebApplicationFac
     var parent = testDao.GetInitialVersionId(titleId);
     var child = await testDao.AddVersion(titleId, "Child", parent);
     var service = new TriggerService(NullLogger.Instance);
-    var list = new List<TriggerDto> { new() { EventName = "Event" } };
+    var list = new List<TriggerDto> { new() { EventName = "MatchInitializationEvent" } };
 
     // WHEN
     await service.Write(titleId, parent, "Card", "card/1", list);
@@ -34,7 +34,7 @@ public class TriggerServiceTests : EndpointTest, IClassFixture<WebApplicationFac
     var (_, titleId) = await testDao.AddTitleToOwnOrganization();
     var parent = testDao.GetInitialVersionId(titleId);
     var service = new TriggerService(NullLogger.Instance);
-    var original = new List<TriggerDto> { new() { EventName = "First" } };
+    var original = new List<TriggerDto> { new() { EventName = "MatchInitializationEvent" } };
     await service.Write(titleId, parent, "GameLevel", "level", original);
     var child = await testDao.AddVersion(titleId, "Child", parent);
     var grandchild = await testDao.AddVersion(titleId, "Grandchild", child);
@@ -43,7 +43,7 @@ public class TriggerServiceTests : EndpointTest, IClassFixture<WebApplicationFac
     await service.Write(titleId, child, "GameLevel", "level", new());
 
     // THEN
-    Assert.Equal("First", Assert.Single(await service.Read(titleId, grandchild, "GameLevel", "level")).EventName);
+    Assert.Equal("MatchInitializationEvent", Assert.Single(await service.Read(titleId, grandchild, "GameLevel", "level")).EventName);
   }
 
   [Fact]
