@@ -20,6 +20,7 @@ export class GameModeTriggers implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly versionsService = inject(TitleVersionsService);
   private readonly gameModesService = inject(GameModesService);
+  private readonly uncertainCreates = new Set<string>();
   private readonly uncertainUpdates = new Map<string, TriggerDto>();
 
   readonly organizationId = input.required<string>();
@@ -96,18 +97,20 @@ export class GameModeTriggers implements OnInit {
       const untrackedIds = new Set(
         desired.flatMap((trigger) => trigger.id && !persisted.some((item) => item.id === trigger.id) ? [trigger.id] : []),
       );
-      const reconcileIds = new Set([...untrackedIds, ...this.uncertainUpdates.keys()]);
+      const reconcileIds = new Set([...untrackedIds, ...this.uncertainCreates, ...this.uncertainUpdates.keys()]);
       if (reconcileIds.size > 0) {
         const canonical = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
         const byId = new Map(persisted.map((trigger) => [trigger.id, trigger]));
         for (const id of reconcileIds) {
           const current = canonical.find((trigger) => trigger.id === id);
           if (!current) {
+            this.uncertainCreates.delete(id);
             continue;
           }
           const attempted = this.uncertainUpdates.get(id);
           if (!attempted || this.sameDefinition(current, attempted)) {
             byId.set(id, current);
+            this.uncertainCreates.delete(id);
             this.uncertainUpdates.delete(id);
           }
         }
@@ -130,7 +133,9 @@ export class GameModeTriggers implements OnInit {
 
       for (const [index, trigger] of desired.entries()) {
         if (!persisted.some((item) => item.id === trigger.id)) {
+          this.uncertainCreates.add(trigger.id!);
           const saved = await firstValueFrom(this.http.post<TriggerDto>(this.triggersUrl(), trigger));
+          this.uncertainCreates.delete(trigger.id!);
           desired[index] = { ...trigger, id: saved.id, revision: saved.revision };
           this.triggers.set(structuredClone(desired));
           persisted = [...persisted, saved];

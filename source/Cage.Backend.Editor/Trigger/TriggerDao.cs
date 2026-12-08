@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Azure;
 using Azure.Data.Tables;
 using Cage.Backend.Editor.Title;
@@ -14,8 +16,15 @@ public class TriggerDao : VersionedTitleEntityDao<TriggerEntity>
     table = CreateTableClient(TableName);
   }
 
-  public static string TriggerRowKey(string ownerType, string ownerId, string triggerId) =>
-      $"{Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{ownerType.Length}:{ownerType}{ownerId}")))}!{Guid.Parse(triggerId):N}";
+  private static string OwnerPrefix(string ownerType, string ownerId) =>
+      Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{ownerType.Length}:{ownerType}{ownerId}")));
+
+  public static string TriggerRowKey(string ownerType, string ownerId, string triggerId)
+  {
+    if (!Guid.TryParse(triggerId, out var id))
+      throw new ArgumentException("Trigger IDs must be GUIDs.", nameof(triggerId));
+    return $"{OwnerPrefix(ownerType, ownerId)}!{id:N}";
+  }
 
   public override async Task Add(TriggerEntity entity) =>
       await table.AddEntityAsync(entity);
