@@ -99,9 +99,15 @@ export class GameModeTriggers implements OnInit {
       }
 
       for (const [index, trigger] of desired.entries()) {
-        if (!trigger.id) {
-          const saved = await firstValueFrom(this.http.post<TriggerDto>(this.triggersUrl(), trigger));
-          desired[index] = { ...trigger, id: saved.id, revision: saved.revision };
+        let candidate = trigger;
+        if (!candidate.id) {
+          candidate = { ...candidate, id: crypto.randomUUID() };
+          desired[index] = candidate;
+          this.triggers.set(structuredClone(desired));
+        }
+        if (!persisted.some((item) => item.id === candidate.id)) {
+          const saved = await firstValueFrom(this.http.post<TriggerDto>(this.triggersUrl(), candidate));
+          desired[index] = { ...candidate, id: saved.id, revision: saved.revision };
           this.triggers.set(structuredClone(desired));
           persisted = [...persisted, saved];
           this.persistedTriggers.set(structuredClone(persisted));

@@ -63,9 +63,9 @@ public class TriggerService
   public async Task<TriggerDto> Create(string titleId, string versionId, string ownerType, string ownerId,
       TriggerDto trigger, Func<string, Task<List<TriggerDto>>>? readChild = null)
   {
-    if (trigger.Id is not null || trigger.Revision is not null)
-      throw new ArgumentException("New triggers cannot specify an ID or revision.", nameof(trigger));
-    trigger.Id = Guid.NewGuid().ToString();
+    if (trigger.Revision is not null || trigger.Id is not null && !Guid.TryParse(trigger.Id, out _))
+      throw new ArgumentException("New triggers must use a valid ID and cannot specify a revision.", nameof(trigger));
+    trigger.Id ??= Guid.NewGuid().ToString();
     trigger.Revision = null;
     ValidateTrigger(trigger);
     await PreserveChildren(titleId, versionId, ownerType, ownerId, readChild);
@@ -75,6 +75,13 @@ public class TriggerService
     {
       var manifest = await dao.GetManifest(versionId, ownerType, ownerId)
           ?? throw new InvalidOperationException("Trigger snapshot is unavailable.");
+      var existing = await dao.GetTrigger(versionId, ownerType, ownerId, manifest.Generation, trigger.Id);
+      if (existing is not null)
+      {
+        var existingDto = FromEntity(existing);
+        if (SameDefinition(existingDto, trigger, compareOrder: false)) return existingDto;
+        throw new InvalidOperationException("Trigger ID is already in use.");
+      }
       var rows = dao.GetRows(versionId, ownerType, ownerId, manifest.Generation);
       var entity = new TriggerEntity
       {
@@ -119,6 +126,8 @@ public class TriggerService
         ?? throw new InvalidOperationException("Trigger snapshot is unavailable.");
     var existing = await dao.GetTrigger(versionId, ownerType, ownerId, manifest.Generation, triggerId)
         ?? throw new KeyNotFoundException("Trigger does not exist.");
+    var existingDto = FromEntity(existing);
+    if (SameDefinition(existingDto, trigger)) return existingDto;
     if (string.IsNullOrEmpty(revision) || existing.ETag.ToString() != revision)
       throw new InvalidOperationException("Trigger was changed by another editor.");
 
@@ -150,7 +159,7 @@ public class TriggerService
       var manifest = await dao.GetManifest(versionId, ownerType, ownerId)
           ?? throw new InvalidOperationException("Trigger snapshot is unavailable.");
       var existing = await dao.GetTrigger(versionId, ownerType, ownerId, manifest.Generation, triggerId);
-      if (existing is null) return false;
+      if (existing is null) return true;
       if (string.IsNullOrEmpty(revision) || existing.ETag.ToString() != revision)
         throw new InvalidOperationException("Trigger was changed by another editor.");
 
@@ -218,6 +227,12 @@ public class TriggerService
     trigger.Revision = entity.ETag.ToString();
     return trigger;
   }
+
+  private static bool SameDefinition(TriggerDto left, TriggerDto right, bool compareOrder = true) =>
+      (!compareOrder || left.Order == right.Order) &&
+      left.EventName == right.EventName &&
+      JsonSerializer.Serialize(left.Conditions) == JsonSerializer.Serialize(right.Conditions) &&
+      JsonSerializer.Serialize(left.Actions) == JsonSerializer.Serialize(right.Actions);
 
   private static void ValidateTrigger(TriggerDto trigger)
   {
