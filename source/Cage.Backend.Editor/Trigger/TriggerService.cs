@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Azure;
 using Cage.Backend.Editor.Title;
 using Cage.Simulation.Events;
 using Cage.Simulation.Entities;
@@ -57,32 +58,118 @@ public class TriggerService
     }
   }
 
-  public async Task Write(string titleId, string versionId, string ownerType, string ownerId, List<TriggerDto> triggers,
-      Func<string, Task<List<TriggerDto>>>? readChild = null)
+  public async Task<TriggerDto> Create(string titleId, string versionId, string ownerType, string ownerId,
+      TriggerDto trigger, Func<string, Task<List<TriggerDto>>>? readChild = null)
   {
-    var ids = new HashSet<string>();
-    foreach (var trigger in triggers)
+    if (trigger.Id is not null || trigger.Revision is not null)
+      throw new ArgumentException("New triggers cannot specify an ID or revision.", nameof(trigger));
+    ValidateTrigger(trigger);
+    await PreserveChildren(titleId, versionId, ownerType, ownerId, readChild);
+    await EnsureLocalSnapshot(titleId, versionId, ownerType, ownerId);
+
+    trigger.Id = Guid.NewGuid().ToString();
+    trigger.Revision = null;
+    for (var attempt = 0; attempt < 5; attempt++)
     {
-      if (!IsValidTrigger(trigger))
-        throw new ArgumentException("Invalid trigger data.", nameof(triggers));
-      trigger.Id ??= Guid.NewGuid().ToString();
-      if (string.IsNullOrWhiteSpace(trigger.Id) || !ids.Add(trigger.Id))
-        throw new ArgumentException("Trigger IDs must be non-empty and unique.", nameof(triggers));
-      var json = JsonSerializer.Serialize(trigger);
-      if (Encoding.Unicode.GetByteCount(json) > MaximumTriggerJsonPropertySize ||
-          Encoding.UTF8.GetByteCount(json) > MaximumTriggerJsonPropertySize)
-        throw new ArgumentException("Trigger exceeds the maximum storage size.", nameof(triggers));
+      var manifest = await dao.GetManifest(versionId, ownerType, ownerId)
+          ?? throw new InvalidOperationException("Trigger snapshot is unavailable.");
+      var rows = dao.GetRows(versionId, ownerType, ownerId, manifest.Generation);
+      var entity = new TriggerEntity
+      {
+        PartitionKey = versionId,
+        RowKey = TriggerDao.TriggerRowKey(ownerType, ownerId, manifest.Generation, trigger.Id),
+        OwnerType = ownerType,
+        OwnerId = ownerId,
+        Generation = manifest.Generation,
+        TriggerId = trigger.Id,
+        Order = rows.Count == 0 ? 0 : rows.Max(row => row.Order) + 1,
+        DefinitionJson = JsonSerializer.Serialize(trigger)
+      };
+      manifest.Count++;
+      try
+      {
+        await dao.AddTrigger(entity, manifest);
+        var saved = await dao.GetTrigger(versionId, ownerType, ownerId, manifest.Generation, trigger.Id)
+            ?? throw new InvalidOperationException("Created trigger could not be read.");
+        logger.LogInformation("Trigger {TriggerId} created for {OwnerType} {OwnerId} in version {VersionId}.",
+            trigger.Id, ownerType, ownerId, versionId);
+        return FromEntity(saved);
+      }
+      catch (RequestFailedException exception) when (exception.Status is 409 or 412)
+      {
+        if (attempt == 4) throw new InvalidOperationException("Trigger collection changed concurrently.", exception);
+      }
     }
-    foreach (var child in (await versions.QueryByTitle(titleId)).Where(v => v.ParentVersionId == versionId))
+    throw new InvalidOperationException("Trigger collection changed concurrently.");
+  }
+
+  public async Task<TriggerDto> Update(string titleId, string versionId, string ownerType, string ownerId,
+      string triggerId, string revision, TriggerDto trigger, Func<string, Task<List<TriggerDto>>>? readChild = null)
+  {
+    if (trigger.Id is not null && trigger.Id != triggerId)
+      throw new ArgumentException("Trigger ID does not match the route.", nameof(trigger));
+    ValidateTrigger(trigger);
+    await PreserveChildren(titleId, versionId, ownerType, ownerId, readChild);
+    await EnsureLocalSnapshot(titleId, versionId, ownerType, ownerId);
+    var manifest = await dao.GetManifest(versionId, ownerType, ownerId)
+        ?? throw new InvalidOperationException("Trigger snapshot is unavailable.");
+    var existing = await dao.GetTrigger(versionId, ownerType, ownerId, manifest.Generation, triggerId)
+        ?? throw new KeyNotFoundException("Trigger does not exist.");
+    if (string.IsNullOrEmpty(revision) || existing.ETag.ToString() != revision)
+      throw new InvalidOperationException("Trigger was changed by another editor.");
+
+    trigger.Id = triggerId;
+    trigger.Revision = null;
+    existing.Order = trigger.Order;
+    existing.DefinitionJson = JsonSerializer.Serialize(trigger);
+    try
     {
-      if (await HasSnapshot(child.RowKey, ownerType, ownerId)) continue;
-      var snapshot = readChild is null
-          ? await Read(titleId, child.RowKey, ownerType, ownerId)
-          : await readChild(child.RowKey);
-      await dao.WriteSnapshot(child.RowKey, ownerType, ownerId, snapshot, onlyIfAbsent: true);
+      await dao.UpdateTrigger(existing, revision);
     }
-    await dao.WriteSnapshot(versionId, ownerType, ownerId, triggers);
-    logger.LogInformation("Trigger snapshot updated for {OwnerType} {OwnerId} in version {VersionId}.", ownerType, ownerId, versionId);
+    catch (RequestFailedException exception) when (exception.Status is 404 or 412)
+    {
+      throw new InvalidOperationException("Trigger was changed by another editor.", exception);
+    }
+
+    var saved = await dao.GetTrigger(versionId, ownerType, ownerId, manifest.Generation, triggerId)
+        ?? throw new InvalidOperationException("Updated trigger could not be read.");
+    logger.LogInformation("Trigger {TriggerId} updated for {OwnerType} {OwnerId} in version {VersionId}.",
+        triggerId, ownerType, ownerId, versionId);
+    return FromEntity(saved);
+  }
+
+  public async Task<bool> Delete(string titleId, string versionId, string ownerType, string ownerId,
+      string triggerId, string revision, Func<string, Task<List<TriggerDto>>>? readChild = null)
+  {
+    await PreserveChildren(titleId, versionId, ownerType, ownerId, readChild);
+    await EnsureLocalSnapshot(titleId, versionId, ownerType, ownerId);
+    for (var attempt = 0; attempt < 5; attempt++)
+    {
+      var manifest = await dao.GetManifest(versionId, ownerType, ownerId)
+          ?? throw new InvalidOperationException("Trigger snapshot is unavailable.");
+      var existing = await dao.GetTrigger(versionId, ownerType, ownerId, manifest.Generation, triggerId);
+      if (existing is null) return false;
+      if (string.IsNullOrEmpty(revision) || existing.ETag.ToString() != revision)
+        throw new InvalidOperationException("Trigger was changed by another editor.");
+
+      manifest.Count--;
+      try
+      {
+        await dao.DeleteTrigger(existing, manifest, revision);
+        logger.LogInformation("Trigger {TriggerId} deleted for {OwnerType} {OwnerId} in version {VersionId}.",
+            triggerId, ownerType, ownerId, versionId);
+        return true;
+      }
+      catch (RequestFailedException exception) when (exception.Status == 412 && attempt < 4)
+      {
+        continue;
+      }
+      catch (RequestFailedException exception) when (exception.Status is 404 or 412)
+      {
+        throw new InvalidOperationException("Trigger was changed by another editor.", exception);
+      }
+    }
+    throw new InvalidOperationException("Trigger collection changed concurrently.");
   }
 
   public async Task<bool> HasSnapshot(string versionId, string ownerType, string ownerId) =>
@@ -92,6 +179,52 @@ public class TriggerService
   {
     await dao.DeleteOwner(versionId, ownerType, ownerId);
     logger.LogInformation("Trigger storage deleted for {OwnerType} {OwnerId} in version {VersionId}.", ownerType, ownerId, versionId);
+  }
+
+  public async Task PreserveChildren(string titleId, string versionId, string ownerType, string ownerId,
+      Func<string, Task<List<TriggerDto>>>? readChild = null)
+  {
+    foreach (var child in (await versions.QueryByTitle(titleId)).Where(v => v.ParentVersionId == versionId))
+    {
+      if (await HasSnapshot(child.RowKey, ownerType, ownerId)) continue;
+      var snapshot = readChild is null
+          ? await Read(titleId, child.RowKey, ownerType, ownerId)
+          : await readChild(child.RowKey);
+      await dao.WriteSnapshot(child.RowKey, ownerType, ownerId, snapshot, onlyIfAbsent: true);
+    }
+  }
+
+  private async Task EnsureLocalSnapshot(string titleId, string versionId, string ownerType, string ownerId)
+  {
+    var manifest = await dao.GetManifest(versionId, ownerType, ownerId);
+    if (manifest is null)
+    {
+      var inherited = await Read(titleId, versionId, ownerType, ownerId);
+      await dao.WriteSnapshot(versionId, ownerType, ownerId, inherited, onlyIfAbsent: true);
+    }
+    else if (manifest.IsDeleted)
+    {
+      await dao.WriteSnapshot(versionId, ownerType, ownerId, new List<TriggerDto>());
+    }
+  }
+
+  private static TriggerDto FromEntity(TriggerEntity entity)
+  {
+    var trigger = JsonSerializer.Deserialize<TriggerDto>(entity.DefinitionJson!)!;
+    trigger.Id = entity.TriggerId;
+    trigger.Order = entity.Order;
+    trigger.Revision = entity.ETag.ToString();
+    return trigger;
+  }
+
+  private static void ValidateTrigger(TriggerDto trigger)
+  {
+    if (!IsValidTrigger(trigger))
+      throw new ArgumentException("Invalid trigger data.", nameof(trigger));
+    var json = JsonSerializer.Serialize(trigger);
+    if (Encoding.Unicode.GetByteCount(json) > MaximumTriggerJsonPropertySize ||
+        Encoding.UTF8.GetByteCount(json) > MaximumTriggerJsonPropertySize)
+      throw new ArgumentException("Trigger exceeds the maximum storage size.", nameof(trigger));
   }
 
   private static bool IsValidTrigger(TriggerDto? trigger) =>

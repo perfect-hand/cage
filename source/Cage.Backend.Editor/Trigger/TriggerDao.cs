@@ -20,6 +20,9 @@ public class TriggerDao : TableDao
   private static string Prefix(string ownerType, string ownerId) =>
       Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{ownerType.Length}:{ownerType}{ownerId}")));
 
+  public static string TriggerRowKey(string ownerType, string ownerId, string generation, string triggerId) =>
+      Prefix(ownerType, ownerId) + "!" + generation + "!" + Prefix("", triggerId);
+
   public async Task<TriggerEntity?> GetManifest(string versionId, string ownerType, string ownerId)
   {
     var response = await table.GetEntityIfExistsAsync<TriggerEntity>(versionId, Prefix(ownerType, ownerId));
@@ -30,7 +33,37 @@ public class TriggerDao : TableDao
   {
     var prefix = Prefix(ownerType, ownerId) + "!" + generation + "!";
     return table.Query<TriggerEntity>(e => e.PartitionKey == versionId && e.RowKey.CompareTo(prefix) >= 0 && e.RowKey.CompareTo(prefix + "~") < 0)
-        .OrderBy(e => e.Order).ToList();
+        .OrderBy(e => e.Order).ThenBy(e => e.RowKey).ToList();
+  }
+
+  public async Task<TriggerEntity?> GetTrigger(string versionId, string ownerType, string ownerId, string generation, string triggerId)
+  {
+    var rowKey = TriggerRowKey(ownerType, ownerId, generation, triggerId);
+    var response = await table.GetEntityIfExistsAsync<TriggerEntity>(versionId, rowKey);
+    return response.HasValue ? response.Value : null;
+  }
+
+  public async Task AddTrigger(TriggerEntity trigger, TriggerEntity manifest)
+  {
+    await table.SubmitTransactionAsync(new[]
+    {
+      new TableTransactionAction(TableTransactionActionType.Add, trigger),
+      new TableTransactionAction(TableTransactionActionType.UpdateReplace, manifest, manifest.ETag)
+    });
+  }
+
+  public async Task UpdateTrigger(TriggerEntity trigger, string revision)
+  {
+    await table.UpdateEntityAsync(trigger, new ETag(revision), TableUpdateMode.Replace);
+  }
+
+  public async Task DeleteTrigger(TriggerEntity trigger, TriggerEntity manifest, string revision)
+  {
+    await table.SubmitTransactionAsync(new[]
+    {
+      new TableTransactionAction(TableTransactionActionType.Delete, trigger, new ETag(revision)),
+      new TableTransactionAction(TableTransactionActionType.UpdateReplace, manifest, manifest.ETag)
+    });
   }
 
   public async Task<bool> WriteSnapshot(string versionId, string ownerType, string ownerId, IReadOnlyList<TriggerDto> triggers, bool onlyIfAbsent = false)

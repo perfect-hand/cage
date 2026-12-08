@@ -90,7 +90,7 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
       return false;
     }
 
-    await triggers.Write(titleId, versionId, TriggerOwnerType, gameModeId, await triggers.Read(titleId, versionId, TriggerOwnerType, gameModeId),
+    await triggers.PreserveChildren(titleId, versionId, TriggerOwnerType, gameModeId,
         child => ReadChildTriggers(titleId, child, gameModeId));
     await PreserveForChildren(titleId, versionId, existing);
     if (version.ParentVersionId is null)
@@ -131,44 +131,55 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
   public async Task<List<TriggerDto>?> ReadTriggers(string organizationId, string titleId, string versionId, string gameModeId, string? user)
   {
     await EnsureAccess(organizationId, titleId, versionId, user);
-    var gameMode = (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
-        .SingleOrDefault(entity => entity.RowKey == gameModeId);
-    return gameMode is null ? null : await triggers.Read(titleId, versionId, TriggerOwnerType, gameModeId);
+    if (await FindGameMode(titleId, versionId, gameModeId) is null) return null;
+    return await triggers.Read(titleId, versionId, TriggerOwnerType, gameModeId);
   }
 
-  public async Task<List<TriggerDto>?> UpdateTriggers(string organizationId, string titleId, string versionId, string gameModeId, List<TriggerDto> requested, string? user)
+  public async Task<TriggerDto?> CreateTrigger(string organizationId, string titleId, string versionId, string gameModeId, TriggerDto trigger, string? user)
   {
     var version = await EnsureAccess(organizationId, titleId, versionId, user);
     EnsureWritable(version);
-    var gameMode = (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
-        .SingleOrDefault(entity => entity.RowKey == gameModeId);
-    if (gameMode is null) return null;
-
-    var previous = await triggers.Read(titleId, versionId, TriggerOwnerType, gameModeId);
-    var saved = PrepareTriggers(requested, previous);
-    await triggers.Write(titleId, versionId, TriggerOwnerType, gameModeId, saved,
+    if (await FindGameMode(titleId, versionId, gameModeId) is null) return null;
+    return await triggers.Create(titleId, versionId, TriggerOwnerType, gameModeId, trigger,
         child => ReadChildTriggers(titleId, child, gameModeId));
-    return saved;
   }
+
+  public async Task<TriggerDto?> UpdateTrigger(string organizationId, string titleId, string versionId, string gameModeId,
+      string triggerId, string revision, TriggerDto trigger, string? user)
+  {
+    var version = await EnsureAccess(organizationId, titleId, versionId, user);
+    EnsureWritable(version);
+    if (await FindGameMode(titleId, versionId, gameModeId) is null) return null;
+    try
+    {
+      return await triggers.Update(titleId, versionId, TriggerOwnerType, gameModeId, triggerId, revision, trigger,
+          child => ReadChildTriggers(titleId, child, gameModeId));
+    }
+    catch (KeyNotFoundException)
+    {
+      return null;
+    }
+  }
+
+  public async Task<bool> DeleteTrigger(string organizationId, string titleId, string versionId, string gameModeId,
+      string triggerId, string revision, string? user)
+  {
+    var version = await EnsureAccess(organizationId, titleId, versionId, user);
+    EnsureWritable(version);
+    if (await FindGameMode(titleId, versionId, gameModeId) is null) return false;
+    return await triggers.Delete(titleId, versionId, TriggerOwnerType, gameModeId, triggerId, revision,
+        child => ReadChildTriggers(titleId, child, gameModeId));
+  }
+
+  private async Task<GameModeEntity?> FindGameMode(string titleId, string versionId, string gameModeId) =>
+      (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
+          .SingleOrDefault(entity => entity.RowKey == gameModeId);
 
   private async Task<List<TriggerDto>> ReadChildTriggers(string titleId, string versionId, string ownerId)
   {
     var entity = (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
         .SingleOrDefault(e => e.RowKey == ownerId);
     return entity is null ? new() : await triggers.Read(titleId, versionId, TriggerOwnerType, ownerId);
-  }
-
-  private static List<TriggerDto> PrepareTriggers(List<TriggerDto> requested, List<TriggerDto> previous)
-  {
-    var known = previous.Select(t => t.Id).ToHashSet();
-    var used = new HashSet<string>();
-    foreach (var trigger in requested)
-    {
-      if (trigger.Id is null) trigger.Id = Guid.NewGuid().ToString();
-      else if (!known.Contains(trigger.Id)) throw new ArgumentException("Unknown trigger ID.");
-      if (!used.Add(trigger.Id)) throw new ArgumentException("Duplicate trigger ID.");
-    }
-    return requested;
   }
 
 }

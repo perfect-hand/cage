@@ -104,7 +104,9 @@ organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/g
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}", UpdateVersionGameMode);
 organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}", DeleteVersionGameMode);
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers", GetVersionGameModeTriggers);
-organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers", UpdateVersionGameModeTriggers);
+organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers", CreateVersionGameModeTrigger);
+organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers/{triggerId}", UpdateVersionGameModeTrigger);
+organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers/{triggerId}", DeleteVersionGameModeTrigger);
 
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels", GetAllVersionGameLevels);
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels/{gameLevelId}", GetVersionGameLevel);
@@ -599,13 +601,64 @@ static async Task<IResult> GetVersionGameModeTriggers(GameModeService gameModeSe
   }
 }
 
-static async Task<IResult> UpdateVersionGameModeTriggers(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, TriggerList triggers, HttpContext httpContext)
+static async Task<IResult> CreateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, TriggerDto trigger, HttpContext httpContext)
 {
   var user = GetUser(httpContext);
   try
   {
-    var updated = await gameModeService.UpdateTriggers(organizationId, titleId, versionId, gameModeId, triggers, user);
+    var created = await gameModeService.CreateTrigger(organizationId, titleId, versionId, gameModeId, trigger, user);
+    return created is null
+        ? TypedResults.NotFound()
+        : TypedResults.Created($"/organizations/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers/{created.Id}", created);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> UpdateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, TriggerDto trigger, HttpRequest request, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    var revision = request.Headers.IfMatch.ToString();
+    if (string.IsNullOrWhiteSpace(revision)) throw new ArgumentException("If-Match header is required.");
+    var updated = await gameModeService.UpdateTrigger(organizationId, titleId, versionId, gameModeId, triggerId, revision, trigger, user);
     return updated is null ? TypedResults.NotFound() : TypedResults.Ok(updated);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> DeleteVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, HttpRequest request, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    var revision = request.Headers.IfMatch.ToString();
+    if (string.IsNullOrWhiteSpace(revision)) throw new ArgumentException("If-Match header is required.");
+    return await gameModeService.DeleteTrigger(organizationId, titleId, versionId, gameModeId, triggerId, revision, user)
+        ? TypedResults.NoContent()
+        : TypedResults.NotFound();
   }
   catch (UnauthorizedAccessException)
   {
