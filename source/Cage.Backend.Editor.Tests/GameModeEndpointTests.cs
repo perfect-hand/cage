@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using System.Net.Http.Headers;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.Trigger;
 using Cage.Simulation.Events;
@@ -633,7 +632,6 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     var saved = (await response.Content.ReadFromJsonAsync<TriggerDto>())!;
     Assert.NotNull(saved.Id);
     saved.Id = null;
-    saved.Revision = null;
     Assert.Equal(JsonSerializer.Serialize(triggers[0]), JsonSerializer.Serialize(saved));
     Assert.Single(testDao.QueryTriggers(versionId));
   }
@@ -765,7 +763,6 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
     // WHEN
     var request = new HttpRequestMessage(HttpMethod.Delete, $"{TriggersPath(organizationId, titleId, versionId, id)}/{first.Id}");
-    request.Headers.IfMatch.Add(EntityTagHeaderValue.Parse(first.Revision!));
     var response = await httpClient.SendAsync(request);
 
     // THEN
@@ -775,7 +772,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
   }
 
   [Fact]
-  public async Task RepeatedTriggerDeleteWithStaleRevisionIsSuccessful()
+  public async Task DeletingMissingTriggerReturnsNotFound()
   {
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
@@ -787,15 +784,13 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
     // WHEN
     var firstRequest = new HttpRequestMessage(HttpMethod.Delete, path);
-    firstRequest.Headers.IfMatch.Add(EntityTagHeaderValue.Parse(trigger.Revision!));
     var firstResponse = await httpClient.SendAsync(firstRequest);
     var retryRequest = new HttpRequestMessage(HttpMethod.Delete, path);
-    retryRequest.Headers.IfMatch.Add(EntityTagHeaderValue.Parse(trigger.Revision!));
     var retryResponse = await httpClient.SendAsync(retryRequest);
 
     // THEN
     Assert.Equal(HttpStatusCode.NoContent, firstResponse.StatusCode);
-    Assert.Equal(HttpStatusCode.NoContent, retryResponse.StatusCode);
+    Assert.Equal(HttpStatusCode.NotFound, retryResponse.StatusCode);
     Assert.DoesNotContain(testDao.QueryTriggers(versionId), row => !row.IsDeleted);
   }
 
@@ -983,7 +978,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
   }
 
   [Fact]
-  public async Task StaleRevisionCannotOverwriteATrigger()
+  public async Task TriggerCanBeUpdatedWithoutRevision()
   {
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
@@ -995,43 +990,15 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
         new TriggerDto { EventName = "MatchInitializationEvent", Conditions = new(), Actions = new() });
 
     // WHEN
-    var staleUpdate = await UpdateTrigger(organizationId, titleId, versionId, gameModeId, original,
+    var secondUpdate = await UpdateTrigger(organizationId, titleId, versionId, gameModeId, original,
         new TriggerDto { EventName = "IntegerAttributeChangedEvent", Conditions = new(), Actions = new() });
 
     // THEN
     Assert.Equal(HttpStatusCode.OK, firstUpdate.StatusCode);
-    Assert.Equal(HttpStatusCode.Conflict, staleUpdate.StatusCode);
+    Assert.Equal(HttpStatusCode.OK, secondUpdate.StatusCode);
     var saved = Assert.Single((await httpClient.GetFromJsonAsync<List<TriggerDto>>(
         TriggersPath(organizationId, titleId, versionId, gameModeId)))!);
-    Assert.Equal("MatchInitializationEvent", saved.EventName);
-  }
-
-  [Fact]
-  public async Task RepeatedTriggerUpdateWithStaleRevisionReturnsConflict()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    var gameModeId = await testDao.AddGameMode(versionId, "Classic");
-    var createResponse = await CreateTrigger(organizationId, titleId, versionId, gameModeId, SampleTriggers()[0]);
-    var original = (await createResponse.Content.ReadFromJsonAsync<TriggerDto>())!;
-    var updated = new TriggerDto
-    {
-      EventName = "IntegerAttributeChangedEvent",
-      Conditions = new(),
-      Actions = new()
-    };
-
-    // WHEN
-    var firstResponse = await UpdateTrigger(organizationId, titleId, versionId, gameModeId, original, updated);
-    var retryResponse = await UpdateTrigger(organizationId, titleId, versionId, gameModeId, original, updated);
-
-    // THEN
-    Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
-    Assert.Equal(HttpStatusCode.Conflict, retryResponse.StatusCode);
-    Assert.Equal("IntegerAttributeChangedEvent",
-        Assert.Single((await httpClient.GetFromJsonAsync<List<TriggerDto>>(
-            TriggersPath(organizationId, titleId, versionId, gameModeId)))!).EventName);
+    Assert.Equal("IntegerAttributeChangedEvent", saved.EventName);
   }
 
   private Task<HttpResponseMessage> CreateTrigger(string organizationId, string titleId, string versionId, string gameModeId, TriggerDto trigger) =>
@@ -1044,7 +1011,6 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
     {
       Content = JsonContent.Create(updated)
     };
-    request.Headers.IfMatch.Add(EntityTagHeaderValue.Parse(existing.Revision!));
     return httpClient.SendAsync(request);
   }
 

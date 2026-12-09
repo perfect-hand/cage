@@ -59,7 +59,7 @@ public class TriggerServiceTests : EndpointTest, IClassFixture<WebApplicationFac
     var updated = new TriggerDto { EventName = "IntegerAttributeChangedEvent" };
 
     // WHEN
-    await service.Update(titleId, parent, "GameLevel", "level", created.Id!, created.Revision!, updated);
+    await service.Update(titleId, parent, "GameLevel", "level", created.Id!, updated);
 
     // THEN
     Assert.Equal("MatchInitializationEvent", Assert.Single(await service.Read(titleId, child, "GameLevel", "level")).EventName);
@@ -78,7 +78,7 @@ public class TriggerServiceTests : EndpointTest, IClassFixture<WebApplicationFac
     var child = await testDao.AddVersion(titleId, "Child", parent);
 
     // WHEN
-    await service.Delete(titleId, parent, "GameLevel", "level", created.Id!, created.Revision!);
+    await service.Delete(titleId, parent, "GameLevel", "level", created.Id!);
 
     // THEN
     Assert.Empty(await service.Read(titleId, parent, "GameLevel", "level"));
@@ -97,7 +97,7 @@ public class TriggerServiceTests : EndpointTest, IClassFixture<WebApplicationFac
     var inherited = Assert.Single(await service.Read(titleId, child, "Card", "card"));
 
     // WHEN
-    await service.Delete(titleId, child, "Card", "card", inherited.Id!, inherited.Revision!);
+    await service.Delete(titleId, child, "Card", "card", inherited.Id!);
 
     // THEN
     Assert.Empty(await service.Read(titleId, child, "Card", "card"));

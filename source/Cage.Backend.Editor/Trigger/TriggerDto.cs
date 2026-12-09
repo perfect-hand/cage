@@ -9,8 +9,6 @@ public class TriggerDto
 {
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
   public string? Id { get; set; }
-  [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-  public string? Revision { get; set; }
   public string EventName { get; set; } = string.Empty;
   public List<ExpressionCondition> Conditions { get; set; } = new();
   public List<Mutation> Actions { get; set; } = new();

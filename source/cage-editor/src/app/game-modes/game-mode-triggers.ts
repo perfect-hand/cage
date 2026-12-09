@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -20,8 +20,6 @@ export class GameModeTriggers implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly versionsService = inject(TitleVersionsService);
   private readonly gameModesService = inject(GameModesService);
-  private readonly uncertainCreates = new Set<string>();
-  private readonly uncertainUpdates = new Map<string, TriggerDto>();
 
   readonly organizationId = input.required<string>();
   readonly titleId = input.required<string>();
@@ -86,46 +84,20 @@ export class GameModeTriggers implements OnInit {
     this.saveFailed.set(false);
     try {
       const desired = structuredClone(this.triggers());
-      let persisted = structuredClone(this.persistedTriggers());
       for (const [index, trigger] of desired.entries()) {
         if (!trigger.id) {
           desired[index] = { ...trigger, id: crypto.randomUUID() };
         }
       }
       this.triggers.set(structuredClone(desired));
-
-      const untrackedIds = new Set(
-        desired.flatMap((trigger) => trigger.id && !persisted.some((item) => item.id === trigger.id) ? [trigger.id] : []),
-      );
-      const reconcileIds = new Set([...untrackedIds, ...this.uncertainCreates, ...this.uncertainUpdates.keys()]);
-      if (reconcileIds.size > 0) {
-        const canonical = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
-        const byId = new Map(persisted.map((trigger) => [trigger.id, trigger]));
-        for (const id of reconcileIds) {
-          const current = canonical.find((trigger) => trigger.id === id);
-          if (!current) {
-            this.uncertainCreates.delete(id);
-            continue;
-          }
-          const attempted = this.uncertainUpdates.get(id);
-          if (!attempted || this.sameDefinition(current, attempted)) {
-            byId.set(id, current);
-            this.uncertainCreates.delete(id);
-            this.uncertainUpdates.delete(id);
-          }
-        }
-        persisted = [...byId.values()];
-        this.persistedTriggers.set(structuredClone(persisted));
-      }
+      let persisted = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
+      this.persistedTriggers.set(structuredClone(persisted));
 
       const desiredIds = new Set(desired.flatMap((trigger) => trigger.id ? [trigger.id] : []));
 
       for (const trigger of persisted) {
         if (trigger.id && !desiredIds.has(trigger.id)) {
-          await firstValueFrom(this.http.delete(
-            `${this.triggersUrl()}/${trigger.id}`,
-            { headers: new HttpHeaders({ 'If-Match': trigger.revision ?? '' }) },
-          ));
+          await firstValueFrom(this.http.delete(`${this.triggersUrl()}/${trigger.id}`));
           persisted = persisted.filter((item) => item.id !== trigger.id);
           this.persistedTriggers.set(structuredClone(persisted));
         }
@@ -133,10 +105,8 @@ export class GameModeTriggers implements OnInit {
 
       for (const [index, trigger] of desired.entries()) {
         if (!persisted.some((item) => item.id === trigger.id)) {
-          this.uncertainCreates.add(trigger.id!);
           const saved = await firstValueFrom(this.http.post<TriggerDto>(this.triggersUrl(), trigger));
-          this.uncertainCreates.delete(trigger.id!);
-          desired[index] = { ...trigger, id: saved.id, revision: saved.revision };
+          desired[index] = { ...trigger, id: saved.id };
           this.triggers.set(structuredClone(desired));
           persisted = [...persisted, saved];
           this.persistedTriggers.set(structuredClone(persisted));
@@ -151,14 +121,11 @@ export class GameModeTriggers implements OnInit {
           throw new Error('Saved trigger identity was not returned.');
         }
         const updated = { ...trigger, id: previous.id };
-        if (!previous.revision || !this.sameDefinition(previous, updated)) {
-          this.uncertainUpdates.set(previous.id, updated);
+        if (!this.sameDefinition(previous, updated)) {
           const saved = await firstValueFrom(this.http.put<TriggerDto>(
             `${this.triggersUrl()}/${previous.id}`,
             updated,
-            { headers: new HttpHeaders({ 'If-Match': previous.revision ?? '' }) },
           ));
-          this.uncertainUpdates.delete(previous.id);
           desired[index] = saved;
           this.triggers.set(structuredClone(desired));
           persisted = persisted.map((item) => item.id === saved.id ? saved : item);
@@ -166,9 +133,8 @@ export class GameModeTriggers implements OnInit {
         }
       }
 
-      const canonical = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
-      this.triggers.set(canonical);
-      this.persistedTriggers.set(structuredClone(canonical));
+      this.triggers.set(structuredClone(desired));
+      this.persistedTriggers.set(structuredClone(persisted));
       this.saved.set(true);
     } catch (error) {
       console.error('Failed to save game mode triggers.', error);

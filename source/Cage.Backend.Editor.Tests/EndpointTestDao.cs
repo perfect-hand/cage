@@ -169,7 +169,6 @@ public class EndpointTestDao
     foreach (var trigger in triggers)
     {
       trigger.Id ??= Guid.NewGuid().ToString();
-      trigger.Revision = null;
       var entity = new TriggerEntity
       {
         PartitionKey = versionId,

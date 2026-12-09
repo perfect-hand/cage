@@ -625,14 +625,12 @@ static async Task<IResult> CreateVersionGameModeTrigger(GameModeService gameMode
   }
 }
 
-static async Task<IResult> UpdateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, TriggerDto trigger, HttpRequest request, HttpContext httpContext)
+static async Task<IResult> UpdateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, TriggerDto trigger, HttpContext httpContext)
 {
   var user = GetUser(httpContext);
   try
   {
-    var revision = request.Headers.IfMatch.ToString();
-    if (string.IsNullOrWhiteSpace(revision)) throw new ArgumentException("If-Match header is required.");
-    var updated = await gameModeService.UpdateTrigger(organizationId, titleId, versionId, gameModeId, triggerId, revision, trigger, user);
+    var updated = await gameModeService.UpdateTrigger(organizationId, titleId, versionId, gameModeId, triggerId, trigger, user);
     return updated is null ? TypedResults.NotFound() : TypedResults.Ok(updated);
   }
   catch (UnauthorizedAccessException)
@@ -649,14 +647,12 @@ static async Task<IResult> UpdateVersionGameModeTrigger(GameModeService gameMode
   }
 }
 
-static async Task<IResult> DeleteVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, HttpRequest request, HttpContext httpContext)
+static async Task<IResult> DeleteVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, HttpContext httpContext)
 {
   var user = GetUser(httpContext);
   try
   {
-    var revision = request.Headers.IfMatch.ToString();
-    if (string.IsNullOrWhiteSpace(revision)) throw new ArgumentException("If-Match header is required.");
-    return await gameModeService.DeleteTrigger(organizationId, titleId, versionId, gameModeId, triggerId, revision, user)
+    return await gameModeService.DeleteTrigger(organizationId, titleId, versionId, gameModeId, triggerId, user)
         ? TypedResults.NoContent()
         : TypedResults.NotFound();
   }

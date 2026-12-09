@@ -25,7 +25,6 @@ public class TriggerMapper
   {
     var trigger = JsonSerializer.Deserialize<TriggerDto>(entity.DefinitionJson!)!;
     trigger.Id = entity.TriggerId;
-    trigger.Revision = entity.ETag.ToString();
     return trigger;
   }
 }

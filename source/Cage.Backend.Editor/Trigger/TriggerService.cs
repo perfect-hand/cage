@@ -32,8 +32,6 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
       TriggerDto trigger)
   {
     ValidateTrigger(trigger);
-    if (trigger.Revision is not null)
-      throw new ArgumentException("New triggers cannot specify a revision.", nameof(trigger));
     var triggerId = trigger.Id ?? Guid.NewGuid().ToString();
     var entity = mapper.ToEntity(trigger, versionId, ownerType, ownerId, triggerId);
     await PreserveForChildren(titleId, versionId, entity, isDeleted: true);
@@ -45,14 +43,12 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
     {
       throw new InvalidOperationException("Trigger already exists.", exception);
     }
-    var created = await entityDao.Get(versionId, entity.RowKey)
-        ?? throw new InvalidOperationException("Created trigger could not be read.");
     logger.LogInformation("Trigger {} created for {} {} in version {}.", triggerId, ownerType, ownerId, versionId);
-    return mapper.ToDto(created);
+    return mapper.ToDto(entity);
   }
 
   public async Task<TriggerDto> Update(string titleId, string versionId, string ownerType, string ownerId,
-      string triggerId, string revision, TriggerDto trigger)
+      string triggerId, TriggerDto trigger)
   {
     if (trigger.Id is not null && trigger.Id != triggerId)
       throw new ArgumentException("Trigger ID does not match the route.", nameof(trigger));
@@ -61,70 +57,31 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
     var existing = (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
         .SingleOrDefault(entity => entity.RowKey == rowKey)
         ?? throw new KeyNotFoundException("Trigger does not exist.");
-    if (string.IsNullOrEmpty(revision) || existing.ETag.ToString() != revision)
-      throw new InvalidOperationException("Trigger was changed by another editor.");
 
     await PreserveForChildren(titleId, versionId, existing);
     var updated = mapper.ToEntity(trigger, versionId, ownerType, ownerId, triggerId);
-    try
-    {
-      var local = await entityDao.Get(versionId, existing.RowKey);
-      if (local is null)
-      {
-        await entityDao.Add(updated);
-      }
-      else
-      {
-        if (local.ETag.ToString() != revision)
-          throw new InvalidOperationException("Trigger was changed by another editor.");
-        await triggerDao.Update(updated, revision);
-      }
-    }
-    catch (RequestFailedException exception) when (exception.Status is 404 or 409 or 412)
-    {
-      throw new InvalidOperationException("Trigger was changed by another editor.", exception);
-    }
-
-    var saved = await entityDao.Get(versionId, existing.RowKey)
-        ?? throw new InvalidOperationException("Updated trigger could not be read.");
+    await entityDao.Update(versionId, updated);
     logger.LogInformation("Trigger {TriggerId} updated for {OwnerType} {OwnerId} in version {VersionId}.",
         triggerId, ownerType, ownerId, versionId);
-    return mapper.ToDto(saved);
+    return mapper.ToDto(updated);
   }
 
   public async Task<bool> Delete(string titleId, string versionId, string ownerType, string ownerId,
-      string triggerId, string revision)
+      string triggerId)
   {
     var rowKey = TriggerDao.TriggerRowKey(ownerType, ownerId, triggerId);
     var existing = (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
         .SingleOrDefault(entity => entity.RowKey == rowKey);
-    if (existing is null) return true;
-    if (string.IsNullOrEmpty(revision) || existing.ETag.ToString() != revision)
-      throw new InvalidOperationException("Trigger was changed by another editor.");
+    if (existing is null) return false;
 
     await PreserveForChildren(titleId, versionId, existing);
-    var local = await entityDao.Get(versionId, existing.RowKey);
-    try
+    if (await titleVersionDao.Get(titleId, versionId) is { ParentVersionId: null })
     {
-      if (local is null)
-      {
-        await entityDao.Add(CreateEntityVersion(existing, versionId, isDeleted: true));
-      }
-      else if (await titleVersionDao.Get(titleId, versionId) is { ParentVersionId: null })
-      {
-        await triggerDao.Delete(local, revision);
-      }
-      else
-      {
-        var tombstone = CreateEntityVersion(local, versionId, isDeleted: true);
-        await triggerDao.Update(tombstone, revision);
-      }
+      await entityDao.Delete(versionId, existing.RowKey);
     }
-    catch (RequestFailedException exception) when (exception.Status is 404 or 409 or 412)
+    else
     {
-      var latest = await entityDao.Get(versionId, existing.RowKey);
-      if (latest?.IsDeleted == true || latest is null) return true;
-      throw new InvalidOperationException("Trigger was changed by another editor.", exception);
+      await entityDao.Update(versionId, CreateEntityVersion(existing, versionId, isDeleted: true));
     }
     logger.LogInformation("Trigger {TriggerId} deleted for {OwnerType} {OwnerId} in version {VersionId}.",
         triggerId, ownerType, ownerId, versionId);

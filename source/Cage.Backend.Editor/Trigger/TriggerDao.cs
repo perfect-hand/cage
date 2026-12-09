@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using Azure;
 using Azure.Data.Tables;
 using Cage.Backend.Editor.Title;
 
@@ -46,22 +45,12 @@ public class TriggerDao : VersionedTitleEntityDao<TriggerEntity>
     await tableClient.UpsertEntityAsync(entity, TableUpdateMode.Replace);
   }
 
-  public async Task Update(TriggerEntity entity, string revision)
-  {
-    await tableClient.UpdateEntityAsync(entity, new ETag(revision), TableUpdateMode.Replace);
-  }
-
   public override async Task<bool> Delete(string titleVersionId, string entityId)
   {
     var entity = await Get(titleVersionId, entityId);
     if (entity is null) return false;
     await tableClient.DeleteEntityAsync(titleVersionId, entityId, entity.ETag);
     return true;
-  }
-
-  public async Task Delete(TriggerEntity entity, string revision)
-  {
-    await tableClient.DeleteEntityAsync(entity.PartitionKey, entity.RowKey, new ETag(revision));
   }
 
   public override async Task DeleteByTitleVersion(string titleVersionId)
