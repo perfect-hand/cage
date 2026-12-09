@@ -72,12 +72,18 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
     var rowKey = TriggerDao.TriggerRowKey(ownerType, ownerId, triggerId);
     var existing = (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
         .SingleOrDefault(entity => entity.RowKey == rowKey);
-    if (existing is null) return false;
+    if (existing is null) return true;
 
     await PreserveForChildren(titleId, versionId, existing);
     if (await titleVersionDao.Get(titleId, versionId) is { ParentVersionId: null })
     {
-      await entityDao.Delete(versionId, existing.RowKey);
+      try
+      {
+        await entityDao.Delete(versionId, existing.RowKey);
+      }
+      catch (RequestFailedException exception) when (exception.Status == 404)
+      {
+      }
     }
     else
     {

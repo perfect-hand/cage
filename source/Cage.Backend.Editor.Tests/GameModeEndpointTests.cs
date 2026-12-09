@@ -772,7 +772,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
   }
 
   [Fact]
-  public async Task DeletingMissingTriggerReturnsNotFound()
+  public async Task RepeatedTriggerDeleteIsSuccessful()
   {
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
@@ -790,7 +790,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
     // THEN
     Assert.Equal(HttpStatusCode.NoContent, firstResponse.StatusCode);
-    Assert.Equal(HttpStatusCode.NotFound, retryResponse.StatusCode);
+    Assert.Equal(HttpStatusCode.NoContent, retryResponse.StatusCode);
     Assert.DoesNotContain(testDao.QueryTriggers(versionId), row => !row.IsDeleted);
   }
 
