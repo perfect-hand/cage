@@ -31,15 +31,24 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
   public async Task<TriggerDto> Create(string titleId, string versionId, string ownerType, string ownerId,
       TriggerDto trigger)
   {
+    ValidateTrigger(trigger);
     if (trigger.Revision is not null)
       throw new ArgumentException("New triggers cannot specify a revision.", nameof(trigger));
     var triggerId = trigger.Id ?? Guid.NewGuid().ToString();
-    ValidateTrigger(trigger);
     var entity = mapper.ToEntity(trigger, versionId, ownerType, ownerId, triggerId);
     await PreserveForChildren(titleId, versionId, entity, isDeleted: true);
-    await entityDao.Add(entity);
+    try
+    {
+      await entityDao.Add(entity);
+    }
+    catch (RequestFailedException exception) when (exception.Status == 409)
+    {
+      throw new InvalidOperationException("Trigger already exists.", exception);
+    }
+    var created = await entityDao.Get(versionId, entity.RowKey)
+        ?? throw new InvalidOperationException("Created trigger could not be read.");
     logger.LogInformation("Trigger {} created for {} {} in version {}.", triggerId, ownerType, ownerId, versionId);
-    return mapper.ToDto(entity);
+    return mapper.ToDto(created);
   }
 
   public async Task<TriggerDto> Update(string titleId, string versionId, string ownerType, string ownerId,

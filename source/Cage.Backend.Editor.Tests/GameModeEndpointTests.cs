@@ -639,7 +639,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
   }
 
   [Fact]
-  public async Task RepeatedTriggerCreateWithSameIdDoesNotCreateDuplicate()
+  public async Task DuplicateTriggerIdReturnsConflict()
   {
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
@@ -654,11 +654,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
     // THEN
     Assert.Equal(HttpStatusCode.Created, firstResponse.StatusCode);
-    Assert.Equal(HttpStatusCode.Created, retryResponse.StatusCode);
-    var first = (await firstResponse.Content.ReadFromJsonAsync<TriggerDto>())!;
-    var retry = (await retryResponse.Content.ReadFromJsonAsync<TriggerDto>())!;
-    Assert.Equal(first.Id, retry.Id);
-    Assert.Equal(first.Revision, retry.Revision);
+    Assert.Equal(HttpStatusCode.Conflict, retryResponse.StatusCode);
     Assert.Single(testDao.QueryTriggers(versionId));
   }
 
@@ -1011,7 +1007,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
   }
 
   [Fact]
-  public async Task RepeatedTriggerUpdateWithStaleRevisionIsSuccessfulWhenDefinitionMatches()
+  public async Task RepeatedTriggerUpdateWithStaleRevisionReturnsConflict()
   {
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
@@ -1032,10 +1028,7 @@ public class GameModeEndpointTests : EndpointTest, IClassFixture<WebApplicationF
 
     // THEN
     Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
-    Assert.Equal(HttpStatusCode.OK, retryResponse.StatusCode);
-    Assert.Equal(
-        (await firstResponse.Content.ReadFromJsonAsync<TriggerDto>())!.Revision,
-        (await retryResponse.Content.ReadFromJsonAsync<TriggerDto>())!.Revision);
+    Assert.Equal(HttpStatusCode.Conflict, retryResponse.StatusCode);
     Assert.Equal("IntegerAttributeChangedEvent",
         Assert.Single((await httpClient.GetFromJsonAsync<List<TriggerDto>>(
             TriggersPath(organizationId, titleId, versionId, gameModeId)))!).EventName);
