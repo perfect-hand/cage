@@ -25,6 +25,8 @@ public sealed class AddFunction : Function
     return new TypedValue(val1 + val2);
   }
 
+  public override bool IsValid() => Operand1?.IsValid() == true && Operand2?.IsValid() == true;
+
   internal override void WriteToJson(Utf8JsonWriter writer, JsonSerializerOptions options)
   {
     writer.WritePropertyName("operand1");

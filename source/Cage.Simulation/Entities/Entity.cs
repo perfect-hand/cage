@@ -21,4 +21,8 @@ public class Entity
   {
     Id = id;
   }
+
+  public bool IsValid() =>
+      Attributes is not null && Attributes.All(attribute => attribute.Value?.IsValid() == true) &&
+      Tags is not null && Tags.All(tag => tag is not null);
 }

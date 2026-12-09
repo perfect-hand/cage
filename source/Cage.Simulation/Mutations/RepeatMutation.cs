@@ -10,6 +10,9 @@ public sealed class RepeatMutation : Mutation
   public Expression Times { get; set; } = null!;
   public List<Mutation> Mutations { get; set; } = new();
 
+  public override bool IsValid() =>
+      Times?.IsValid() == true && Mutations is not null && Mutations.All(mutation => mutation?.IsValid() == true);
+
   public override void Apply(EvaluationContext context)
   {
     var times = Times.Evaluate(context).AsInt();

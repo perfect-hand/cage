@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Cage.Backend.Editor.Attribute;
 using Cage.Backend.Editor.CardType;
 using Cage.Backend.Editor.CardSet;
@@ -602,13 +601,11 @@ static async Task<IResult> GetVersionGameModeTriggers(GameModeService gameModeSe
   }
 }
 
-static async Task<IResult> CreateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, HttpRequest request, HttpContext httpContext)
+static async Task<IResult> CreateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, TriggerDto trigger, HttpContext httpContext)
 {
   var user = GetUser(httpContext);
   try
   {
-    var trigger = await ReadTrigger(request);
-    if (trigger is null) return TypedResults.BadRequest();
     var created = await gameModeService.CreateTrigger(organizationId, titleId, versionId, gameModeId, trigger, user);
     return created is null
         ? TypedResults.NotFound()
@@ -628,13 +625,11 @@ static async Task<IResult> CreateVersionGameModeTrigger(GameModeService gameMode
   }
 }
 
-static async Task<IResult> UpdateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, HttpRequest request, HttpContext httpContext)
+static async Task<IResult> UpdateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, TriggerDto trigger, HttpRequest request, HttpContext httpContext)
 {
   var user = GetUser(httpContext);
   try
   {
-    var trigger = await ReadTrigger(request);
-    if (trigger is null) return TypedResults.BadRequest();
     var revision = request.Headers.IfMatch.ToString();
     if (string.IsNullOrWhiteSpace(revision)) throw new ArgumentException("If-Match header is required.");
     var updated = await gameModeService.UpdateTrigger(organizationId, titleId, versionId, gameModeId, triggerId, revision, trigger, user);
@@ -653,34 +648,6 @@ static async Task<IResult> UpdateVersionGameModeTrigger(GameModeService gameMode
     return TypedResults.StatusCode(StatusCodes.Status409Conflict);
   }
 }
-
-static async Task<TriggerDto?> ReadTrigger(HttpRequest request)
-{
-  try
-  {
-    using var document = await JsonDocument.ParseAsync(request.Body);
-    var root = document.RootElement;
-    if (root.ValueKind != JsonValueKind.Object || root.EnumerateObject().Any(property =>
-        !(property.NameEquals("id") || property.NameEquals("Id") ||
-          property.NameEquals("revision") || property.NameEquals("Revision")) && ContainsNull(property.Value)))
-      return null;
-    return JsonSerializer.Deserialize<TriggerDto>(root.GetRawText(), new JsonSerializerOptions(JsonSerializerDefaults.Web));
-  }
-  catch (Exception exception) when (exception is JsonException or ArgumentException or InvalidOperationException or
-      KeyNotFoundException or NotSupportedException or MissingMethodException or MemberAccessException or
-      System.Reflection.TargetInvocationException or FormatException or OverflowException)
-  {
-    return null;
-  }
-}
-
-static bool ContainsNull(JsonElement element) => element.ValueKind switch
-{
-  JsonValueKind.Null => true,
-  JsonValueKind.Array => element.EnumerateArray().Any(ContainsNull),
-  JsonValueKind.Object => element.EnumerateObject().Any(property => ContainsNull(property.Value)),
-  _ => false
-};
 
 static async Task<IResult> DeleteVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, HttpRequest request, HttpContext httpContext)
 {

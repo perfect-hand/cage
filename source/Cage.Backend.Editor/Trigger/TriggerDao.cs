@@ -9,16 +9,18 @@ namespace Cage.Backend.Editor.Trigger;
 public class TriggerDao : VersionedTitleEntityDao<TriggerEntity>
 {
   public const string TableName = "Triggers";
-  private readonly TableClient table;
+  private readonly TableClient tableClient;
 
   public TriggerDao()
   {
-    table = CreateTableClient(TableName);
+    tableClient = CreateTableClient(TableName);
   }
 
+  // Hash owner fields to keep row keys compact and avoid separator collisions.
   private static string OwnerPrefix(string ownerType, string ownerId) =>
       Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{ownerType.Length}:{ownerType}{ownerId}")));
 
+  // Rows share an owner prefix for queries; the GUID suffix uniquely identifies a trigger.
   public static string TriggerRowKey(string ownerType, string ownerId, string triggerId)
   {
     if (!Guid.TryParse(triggerId, out var id))
@@ -27,53 +29,53 @@ public class TriggerDao : VersionedTitleEntityDao<TriggerEntity>
   }
 
   public override async Task Add(TriggerEntity entity) =>
-      await table.AddEntityAsync(entity);
+      await tableClient.AddEntityAsync(entity);
 
   public override Task<List<TriggerEntity>> QueryByTitleVersion(string titleVersionId) =>
-      Task.FromResult(table.Query<TriggerEntity>(entity => entity.PartitionKey == titleVersionId).ToList());
+      Task.FromResult(tableClient.Query<TriggerEntity>(entity => entity.PartitionKey == titleVersionId).ToList());
 
   public override async Task<TriggerEntity?> Get(string titleVersionId, string entityId)
   {
-    var response = await table.GetEntityIfExistsAsync<TriggerEntity>(titleVersionId, entityId);
+    var response = await tableClient.GetEntityIfExistsAsync<TriggerEntity>(titleVersionId, entityId);
     return response.HasValue ? response.Value : null;
   }
 
   public override async Task Update(string titleVersionId, TriggerEntity entity)
   {
     entity.PartitionKey = titleVersionId;
-    await table.UpsertEntityAsync(entity, TableUpdateMode.Replace);
+    await tableClient.UpsertEntityAsync(entity, TableUpdateMode.Replace);
   }
 
   public async Task Update(TriggerEntity entity, string revision)
   {
-    await table.UpdateEntityAsync(entity, new ETag(revision), TableUpdateMode.Replace);
+    await tableClient.UpdateEntityAsync(entity, new ETag(revision), TableUpdateMode.Replace);
   }
 
   public override async Task<bool> Delete(string titleVersionId, string entityId)
   {
     var entity = await Get(titleVersionId, entityId);
     if (entity is null) return false;
-    await table.DeleteEntityAsync(titleVersionId, entityId, entity.ETag);
+    await tableClient.DeleteEntityAsync(titleVersionId, entityId, entity.ETag);
     return true;
   }
 
   public async Task Delete(TriggerEntity entity, string revision)
   {
-    await table.DeleteEntityAsync(entity.PartitionKey, entity.RowKey, new ETag(revision));
+    await tableClient.DeleteEntityAsync(entity.PartitionKey, entity.RowKey, new ETag(revision));
   }
 
   public override async Task DeleteByTitleVersion(string titleVersionId)
   {
     foreach (var entity in await QueryByTitleVersion(titleVersionId))
-      await table.DeleteEntityAsync(titleVersionId, entity.RowKey, entity.ETag);
+      await tableClient.DeleteEntityAsync(titleVersionId, entity.RowKey, entity.ETag);
   }
 
-  public async Task DeleteOwner(string versionId, string ownerType, string ownerId)
+  public async Task OnOwnerDeleted(string versionId, string ownerType, string ownerId)
   {
     foreach (var entity in await QueryByTitleVersion(versionId))
     {
       if (entity.OwnerType == ownerType && entity.OwnerId == ownerId)
-        await table.DeleteEntityAsync(versionId, entity.RowKey, entity.ETag);
+        await tableClient.DeleteEntityAsync(versionId, entity.RowKey, entity.ETag);
     }
   }
 }

@@ -18,4 +18,6 @@ public sealed class FunctionExpression : Expression
   {
     return Function.Call(context);
   }
+
+  public override bool IsValid() => Function?.IsValid() == true;
 }

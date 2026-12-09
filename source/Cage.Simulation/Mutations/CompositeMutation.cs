@@ -9,6 +9,8 @@ public sealed class CompositeMutation : Mutation
 {
   public List<Mutation> Mutations { get; set; } = new();
 
+  public override bool IsValid() => Mutations is not null && Mutations.All(mutation => mutation?.IsValid() == true);
+
   public override void Apply(EvaluationContext context)
   {
     foreach (var mutation in Mutations)

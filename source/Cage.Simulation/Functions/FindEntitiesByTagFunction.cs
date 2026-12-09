@@ -25,6 +25,8 @@ public sealed class FindEntitiesByTagFunction : Function
     return new TypedValue(matches);
   }
 
+  public override bool IsValid() => Tag?.IsValid() == true;
+
   internal override void WriteToJson(Utf8JsonWriter writer, JsonSerializerOptions options)
   {
     writer.WritePropertyName("tag");

@@ -12,6 +12,11 @@ public sealed class MoveEntityMutation : Mutation
   public Expression TargetEntity { get; set; } = null!;
   public string TargetAttribute { get; set; } = null!;
 
+  public override bool IsValid() =>
+      EntityToMove?.IsValid() == true && SourceEntity?.IsValid() == true &&
+      !string.IsNullOrWhiteSpace(SourceAttribute) && TargetEntity?.IsValid() == true &&
+      !string.IsNullOrWhiteSpace(TargetAttribute);
+
   public override void Apply(EvaluationContext context)
   {
     var entityToMove = EntityToMove.Evaluate(context).AsEntity();
