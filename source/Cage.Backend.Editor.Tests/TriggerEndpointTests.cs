@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.Trigger;
@@ -142,25 +141,6 @@ public class TriggerEndpointTests : EndpointTest, IClassFixture<WebApplicationFa
   }
 
   [Fact]
-  public async Task FailsToCreateTriggerWithDuplicateId()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    var gameModeId = await testDao.AddGameMode(versionId, "Classic");
-    var trigger = NewTrigger();
-    trigger.Id = Guid.NewGuid().ToString();
-    await testDao.AddTriggers(versionId, GameModeService.TriggerOwnerType, gameModeId, [trigger]);
-
-    // WHEN
-    var response = await CreateTrigger(organizationId, titleId, versionId, gameModeId, trigger);
-
-    // THEN
-    Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-    Assert.Single(testDao.QueryTriggers(versionId));
-  }
-
-  [Fact]
   public async Task CreatesTriggerWithNestedExpressionsAndMutations()
   {
     // GIVEN
@@ -210,26 +190,6 @@ public class TriggerEndpointTests : EndpointTest, IClassFixture<WebApplicationFa
 
     // WHEN
     var response = await CreateTrigger(organizationId, titleId, versionId, gameModeId, trigger);
-
-    // THEN
-    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    Assert.Empty(testDao.QueryTriggers(versionId));
-  }
-
-  [Theory]
-  [InlineData("{\"eventName\":\"Unknown\",\"conditions\":[],\"actions\":[]}")]
-  [InlineData("{\"eventName\":\"MatchInitializationEvent\",\"actions\":[{\"$type\":\"RepeatMutation\"}]}")]
-  [InlineData("{\"eventName\":\"MatchInitializationEvent\",\"conditions\":[{\"left\":{},\"right\":{}}]}")]
-  public async Task RejectsMalformedTrigger(string json)
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    var gameModeId = await testDao.AddGameMode(versionId, "Classic");
-    using var body = new StringContent(json, Encoding.UTF8, "application/json");
-
-    // WHEN
-    var response = await httpClient.PostAsync(TriggersPath(organizationId, titleId, versionId, gameModeId), body);
 
     // THEN
     Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

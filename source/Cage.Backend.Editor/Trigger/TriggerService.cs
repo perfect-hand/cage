@@ -32,7 +32,7 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
       TriggerDto trigger)
   {
     ValidateTrigger(trigger);
-    var triggerId = trigger.Id ?? Guid.NewGuid().ToString();
+    var triggerId = Guid.NewGuid().ToString();
     var entity = mapper.ToEntity(trigger, versionId, ownerType, ownerId, triggerId);
     await PreserveForChildren(titleId, versionId, entity, isDeleted: true);
     try

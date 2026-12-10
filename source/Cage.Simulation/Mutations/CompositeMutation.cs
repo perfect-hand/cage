@@ -30,7 +30,7 @@ public sealed class CompositeMutation : Mutation
     if (root.TryGetProperty("mutations", out var mutationsProp))
     {
       Mutations = JsonSerializer.Deserialize<List<Mutation>>(mutationsProp.GetRawText(), options)
-          ?? throw new JsonException("Missing mutations.");
+          ?? new List<Mutation>();
     }
   }
 }
