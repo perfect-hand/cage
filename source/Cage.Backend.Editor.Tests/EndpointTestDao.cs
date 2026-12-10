@@ -165,21 +165,19 @@ public class EndpointTestDao
 
   public async Task AddTriggers(string versionId, string ownerType, string ownerId, List<TriggerDto> triggers)
   {
-    var dao = new TriggerDao();
     foreach (var trigger in triggers)
     {
       trigger.Id ??= Guid.NewGuid().ToString();
       var entity = new TriggerEntity
       {
         PartitionKey = versionId,
-        RowKey = TriggerDao.TriggerRowKey(ownerType, ownerId, trigger.Id),
+        RowKey = trigger.Id,
         Name = trigger.EventName,
         OwnerType = ownerType,
         OwnerId = ownerId,
-        TriggerId = trigger.Id,
         DefinitionJson = JsonSerializer.Serialize(trigger)
       };
-      await dao.Add(entity);
+      await triggersTableClient.AddEntityAsync(entity);
     }
   }
 

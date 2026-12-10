@@ -13,7 +13,6 @@ public class TriggerEntity : ITableEntity, IVersionedTitleEntity
   public required string Name { get; set; }
   public required string OwnerType { get; set; }
   public required string OwnerId { get; set; }
-  public required string TriggerId { get; set; }
   public string? DefinitionJson { get; set; }
   public bool IsDeleted { get; set; }
 }

@@ -8,11 +8,10 @@ public class TriggerMapper
       new()
       {
         PartitionKey = versionId,
-        RowKey = TriggerDao.TriggerRowKey(ownerType, ownerId, triggerId),
+        RowKey = triggerId,
         Name = trigger.EventName,
         OwnerType = ownerType,
         OwnerId = ownerId,
-        TriggerId = triggerId,
         DefinitionJson = JsonSerializer.Serialize(new TriggerDto
         {
           EventName = trigger.EventName,
@@ -24,7 +23,7 @@ public class TriggerMapper
   public TriggerDto ToDto(TriggerEntity entity)
   {
     var trigger = JsonSerializer.Deserialize<TriggerDto>(entity.DefinitionJson!)!;
-    trigger.Id = entity.TriggerId;
+    trigger.Id = entity.RowKey;
     return trigger;
   }
 }

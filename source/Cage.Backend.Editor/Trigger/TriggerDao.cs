@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Azure.Data.Tables;
 using Cage.Backend.Editor.Title;
 
@@ -13,18 +11,6 @@ public class TriggerDao : VersionedTitleEntityDao<TriggerEntity>
   public TriggerDao()
   {
     tableClient = CreateTableClient(TableName);
-  }
-
-  // Hash owner fields to keep row keys compact and avoid separator collisions.
-  private static string OwnerPrefix(string ownerType, string ownerId) =>
-      Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{ownerType.Length}:{ownerType}{ownerId}")));
-
-  // Rows share an owner prefix for queries; the GUID suffix uniquely identifies a trigger.
-  public static string TriggerRowKey(string ownerType, string ownerId, string triggerId)
-  {
-    if (!Guid.TryParse(triggerId, out var id))
-      throw new ArgumentException("Trigger IDs must be GUIDs.", nameof(triggerId));
-    return $"{OwnerPrefix(ownerType, ownerId)}!{id:N}";
   }
 
   public override async Task Add(TriggerEntity entity) =>

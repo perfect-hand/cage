@@ -53,9 +53,9 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
     if (trigger.Id is not null && trigger.Id != triggerId)
       throw new ArgumentException("Trigger ID does not match the route.", nameof(trigger));
     ValidateTrigger(trigger);
-    var rowKey = TriggerDao.TriggerRowKey(ownerType, ownerId, triggerId);
     var existing = (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
-        .SingleOrDefault(entity => entity.RowKey == rowKey)
+        .SingleOrDefault(entity => entity.RowKey == triggerId &&
+            entity.OwnerType == ownerType && entity.OwnerId == ownerId)
         ?? throw new KeyNotFoundException("Trigger does not exist.");
 
     await PreserveForChildren(titleId, versionId, existing);
@@ -69,9 +69,9 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
   public async Task<bool> Delete(string titleId, string versionId, string ownerType, string ownerId,
       string triggerId)
   {
-    var rowKey = TriggerDao.TriggerRowKey(ownerType, ownerId, triggerId);
     var existing = (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
-        .SingleOrDefault(entity => entity.RowKey == rowKey);
+        .SingleOrDefault(entity => entity.RowKey == triggerId &&
+            entity.OwnerType == ownerType && entity.OwnerId == ownerId);
     if (existing is null) return true;
 
     await PreserveForChildren(titleId, versionId, existing);
@@ -116,7 +116,6 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
     Name = entity.Name,
     OwnerType = entity.OwnerType,
     OwnerId = entity.OwnerId,
-    TriggerId = entity.TriggerId,
     DefinitionJson = entity.DefinitionJson,
     IsDeleted = isDeleted
   };
