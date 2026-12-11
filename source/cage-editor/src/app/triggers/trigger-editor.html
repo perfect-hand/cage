@@ -24,7 +24,7 @@
       <legend>Trigger {{ selectedTriggerIndex! + 1 }}</legend>
       <label>Event name
         <select class="text-input" [value]="trigger.eventName" [disabled]="readOnly" (change)="replaceTrigger(selectedTriggerIndex!, { ...trigger, eventName: $any($event.target).value })">
-          @if (!eventOptions.some(option => option.value === trigger.eventName)) {
+          @if (!isKnownEvent(trigger.eventName)) {
             <option [value]="trigger.eventName">{{ trigger.eventName }} (unknown event)</option>
           }
           @for (option of eventOptions; track option.value) {

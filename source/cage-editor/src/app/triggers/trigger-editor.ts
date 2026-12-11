@@ -46,6 +46,9 @@ export class TriggerEditor implements OnChanges {
   selectedTrigger(): TriggerDto | undefined {
     return this.selectedTriggerIndex === null ? undefined : this.triggers[this.selectedTriggerIndex];
   }
+  isKnownEvent(eventName: string): boolean {
+    return this.eventOptions.some((option) => option.value === eventName);
+  }
   eventVariables(eventName: string): string[] {
     return eventVariables(eventName);
   }
