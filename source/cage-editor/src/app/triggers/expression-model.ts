@@ -39,4 +39,3 @@ export function newLiteralExpression(type: 'Int' | 'String'): Extract<Expression
 export function newExpression(): ExpressionDto {
   return newLiteralExpression('Int');
 }
-
