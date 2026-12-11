@@ -27,7 +27,6 @@ export class GameModeTriggers implements OnInit {
   readonly gameModeId = input.required<string>();
   readonly gameMode = signal<GameModeDto | undefined>(undefined);
   readonly triggers = signal<TriggerDto[]>([]);
-  private readonly persistedTriggers = signal<TriggerDto[]>([]);
   readonly isReadOnly = signal(false);
   readonly isLoading = signal(true);
   readonly isSaving = signal(false);
@@ -59,9 +58,7 @@ export class GameModeTriggers implements OnInit {
       }
       this.gameMode.set(gameMode);
       const triggers = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
-      const saved = structuredClone(triggers ?? []);
-      this.triggers.set(saved);
-      this.persistedTriggers.set(structuredClone(saved));
+      this.triggers.set(triggers);
     } catch (error) {
       console.error('Failed to load game mode triggers.', error);
       this.loadFailed.set(true);
@@ -75,69 +72,43 @@ export class GameModeTriggers implements OnInit {
     this.saved.set(false);
   }
 
-  async save(): Promise<void> {
-    const gameMode = this.gameMode();
-    if (!gameMode || this.isReadOnly() || this.isSaving()) {
+  async save(index: number): Promise<void> {
+    const trigger = this.triggers()[index];
+    if (!trigger || !this.gameMode() || this.isReadOnly() || this.isSaving()) {
       return;
     }
     this.isSaving.set(true);
     this.saveFailed.set(false);
+    this.saved.set(false);
     try {
-      const desired = structuredClone(this.triggers());
-      for (const [index, trigger] of desired.entries()) {
-        if (!trigger.id) {
-          desired[index] = { ...trigger, id: crypto.randomUUID() };
-        }
-      }
-      this.triggers.set(structuredClone(desired));
-      let persisted = await firstValueFrom(this.http.get<TriggerDto[]>(this.triggersUrl()));
-      this.persistedTriggers.set(structuredClone(persisted));
-
-      const desiredIds = new Set(desired.flatMap((trigger) => trigger.id ? [trigger.id] : []));
-
-      for (const trigger of persisted) {
-        if (trigger.id && !desiredIds.has(trigger.id)) {
-          await firstValueFrom(this.http.delete(`${this.triggersUrl()}/${trigger.id}`));
-          persisted = persisted.filter((item) => item.id !== trigger.id);
-          this.persistedTriggers.set(structuredClone(persisted));
-        }
-      }
-
-      for (const [index, trigger] of desired.entries()) {
-        if (!persisted.some((item) => item.id === trigger.id)) {
-          const saved = await firstValueFrom(this.http.post<TriggerDto>(this.triggersUrl(), trigger));
-          desired[index] = { ...trigger, id: saved.id };
-          this.triggers.set(structuredClone(desired));
-          persisted = [...persisted, saved];
-          this.persistedTriggers.set(structuredClone(persisted));
-        }
-      }
-
-      for (const [index, trigger] of desired.entries()) {
-        const previous = trigger.id
-          ? persisted.find((item) => item.id === trigger.id)
-          : undefined;
-        if (!previous?.id) {
-          throw new Error('Saved trigger identity was not returned.');
-        }
-        const updated = { ...trigger, id: previous.id };
-        if (!this.sameDefinition(previous, updated)) {
-          const saved = await firstValueFrom(this.http.put<TriggerDto>(
-            `${this.triggersUrl()}/${previous.id}`,
-            updated,
-          ));
-          desired[index] = saved;
-          this.triggers.set(structuredClone(desired));
-          persisted = persisted.map((item) => item.id === saved.id ? saved : item);
-          this.persistedTriggers.set(structuredClone(persisted));
-        }
-      }
-
-      this.triggers.set(structuredClone(desired));
-      this.persistedTriggers.set(structuredClone(persisted));
+      const saved = await firstValueFrom(trigger.id
+        ? this.http.put<TriggerDto>(`${this.triggersUrl()}/${trigger.id}`, trigger)
+        : this.http.post<TriggerDto>(this.triggersUrl(), trigger));
+      this.triggers.update((items) => items.map((item, i) => i === index ? saved : item));
       this.saved.set(true);
     } catch (error) {
-      console.error('Failed to save game mode triggers.', error);
+      console.error('Failed to save game mode trigger.', error);
+      this.saveFailed.set(true);
+    } finally {
+      this.isSaving.set(false);
+    }
+  }
+
+  async delete(index: number): Promise<void> {
+    const trigger = this.triggers()[index];
+    if (!trigger || !this.gameMode() || this.isReadOnly() || this.isSaving()) {
+      return;
+    }
+    this.isSaving.set(true);
+    this.saveFailed.set(false);
+    this.saved.set(false);
+    try {
+      if (trigger.id) {
+        await firstValueFrom(this.http.delete(`${this.triggersUrl()}/${trigger.id}`));
+      }
+      this.triggers.update((items) => items.filter((_, i) => i !== index));
+    } catch (error) {
+      console.error('Failed to delete game mode trigger.', error);
       this.saveFailed.set(true);
     } finally {
       this.isSaving.set(false);
@@ -148,9 +119,4 @@ export class GameModeTriggers implements OnInit {
     return `/organizations/${this.organizationId()}/titles/${this.titleId()}/versions/${this.versionId()}/game-modes/${this.gameModeId()}/triggers`;
   }
 
-  private sameDefinition(left: TriggerDto, right: TriggerDto): boolean {
-    return left.eventName === right.eventName &&
-      JSON.stringify(left.conditions) === JSON.stringify(right.conditions) &&
-      JSON.stringify(left.actions) === JSON.stringify(right.actions);
-  }
 }

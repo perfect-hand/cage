@@ -22,7 +22,7 @@
             <div><strong>Left</strong><expression-editor [expression]="condition.left" [readOnly]="readOnly" (expressionChange)="replaceCondition(i, trigger, j, { ...condition, left: $event })" /></div>
             <label>Comparison
               <select class="text-input" [value]="condition.operator" [disabled]="readOnly" (change)="replaceCondition(i, trigger, j, { ...condition, operator: operator($any($event.target).value) })">
-                <option value="0">Equal</option><option value="1">Not equal</option><option value="2">Less than</option><option value="3">Less than or equal</option><option value="4">Greater than</option><option value="5">Greater than or equal</option>
+                <option value="Equal">Equal</option><option value="NotEqual">Not equal</option><option value="LessThan">Less than</option><option value="LessThanOrEqual">Less than or equal</option><option value="GreaterThan">Greater than</option><option value="GreaterThanOrEqual">Greater than or equal</option>
               </select>
             </label>
             <div><strong>Right</strong><expression-editor [expression]="condition.right" [readOnly]="readOnly" (expressionChange)="replaceCondition(i, trigger, j, { ...condition, right: $event })" /></div>
@@ -56,7 +56,8 @@
       </section>
       @if (!readOnly) {
         <div class="form-actions">
-          <button mat-button type="button" (click)="removeTrigger(i)" [attr.aria-label]="'Delete trigger ' + (i + 1)">Delete trigger</button>
+          <button mat-button type="button" (click)="saveTrigger.emit(i)" [attr.aria-label]="'Save trigger ' + (i + 1)">Save trigger</button>
+          <button mat-button type="button" (click)="deleteTrigger.emit(i)" [attr.aria-label]="'Delete trigger ' + (i + 1)">Delete trigger</button>
         </div>
       }
     </fieldset>

@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace Cage.Simulation.Events;
 
+[JsonConverter(typeof(JsonStringEnumConverter<ComparisonOperator>))]
 public enum ComparisonOperator
 {
   Equal,

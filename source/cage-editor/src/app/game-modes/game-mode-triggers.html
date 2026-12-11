@@ -15,21 +15,16 @@
         <p>This version is read-only.</p>
       }
       <trigger-editor [triggers]="triggers()" [readOnly]="isReadOnly() || isSaving()"
-        (triggersChange)="changeTriggers($event)" />
+        (triggersChange)="changeTriggers($event)" (saveTrigger)="save($event)" (deleteTrigger)="delete($event)" />
       @if (saveFailed()) {
-        <p class="field-error" role="alert">Could not save triggers. Check the definitions and try again.</p>
+        <p class="field-error" role="alert">Could not save or delete the trigger. Check the definition and try again.</p>
       }
       @if (saved()) {
-        <p role="status">Triggers saved.</p>
+        <p role="status">Trigger saved.</p>
       }
       <div class="form-actions">
         <button mat-button type="button"
           [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-modes']">Back to game modes</button>
-        @if (!isReadOnly()) {
-          <button mat-button type="button" (click)="save()" [disabled]="isSaving()">
-            {{ isSaving() ? 'Saving...' : 'Save triggers' }}
-          </button>
-        }
       </div>
     }
   </section>

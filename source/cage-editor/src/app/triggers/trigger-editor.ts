@@ -19,14 +19,15 @@ export class TriggerEditor {
   @Input() triggers: TriggerDto[] = [];
   @Input() readOnly = false;
   @Output() readonly triggersChange = new EventEmitter<TriggerDto[]>();
+  @Output() readonly saveTrigger = new EventEmitter<number>();
+  @Output() readonly deleteTrigger = new EventEmitter<number>();
 
   addTrigger(): void { this.emit([...this.triggers, { eventName: 'MatchInitializationEvent', conditions: [], actions: [] }]); }
   replaceTrigger(index: number, trigger: TriggerDto): void {
     this.emit(this.triggers.map((item, i) => i === index ? trigger : item));
   }
-  removeTrigger(index: number): void { this.emit(this.triggers.filter((_, i) => i !== index)); }
   addCondition(index: number, trigger: TriggerDto): void {
-    this.replaceTrigger(index, { ...trigger, conditions: [...trigger.conditions, { left: newExpression(), operator: 0, right: newExpression() }] });
+    this.replaceTrigger(index, { ...trigger, conditions: [...trigger.conditions, { left: newExpression(), operator: 'Equal', right: newExpression() }] });
   }
   replaceCondition(index: number, trigger: TriggerDto, conditionIndex: number, condition: ExpressionConditionDto): void {
     this.replaceTrigger(index, { ...trigger, conditions: trigger.conditions.map((item, i) => i === conditionIndex ? condition : item) });
@@ -41,7 +42,7 @@ export class TriggerEditor {
     [conditions[conditionIndex], conditions[target]] = [conditions[target], conditions[conditionIndex]];
     this.replaceTrigger(index, { ...trigger, conditions });
   }
-  operator(value: string): ComparisonOperatorDto { return Number(value) as ComparisonOperatorDto; }
+  operator(value: string): ComparisonOperatorDto { return value as ComparisonOperatorDto; }
   addAction(index: number, trigger: TriggerDto): void {
     this.replaceTrigger(index, { ...trigger, actions: [...trigger.actions, newMutation('SetIntegerAttributeMutation')] });
   }

@@ -30,8 +30,8 @@ export type MutationDto =
   | { $type: 'SetIntegerAttributeMutation'; entity: ExpressionDto; attribute: string; newValue: ExpressionDto }
   | { $type: 'ShuffleEntityListMutation'; entity: ExpressionDto; attribute: string };
 
-/** ComparisonOperator is serialized as a number by System.Text.Json by default. */
-export type ComparisonOperatorDto = 0 | 1 | 2 | 3 | 4 | 5;
+export type ComparisonOperatorDto =
+  | 'Equal' | 'NotEqual' | 'LessThan' | 'LessThanOrEqual' | 'GreaterThan' | 'GreaterThanOrEqual';
 export interface ExpressionConditionDto {
   left: ExpressionDto;
   operator: ComparisonOperatorDto;
