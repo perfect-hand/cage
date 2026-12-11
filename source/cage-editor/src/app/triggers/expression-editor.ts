@@ -1,13 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { ExpressionDto, FunctionDto, TypedValueDto, newExpression, newFunction } from './trigger-model';
-
-type FunctionField = { key: string; label: string };
-const functionFields: Record<FunctionDto['$type'], FunctionField[]> = {
-  AddFunction: [{ key: 'operand1', label: 'First operand' }, { key: 'operand2', label: 'Second operand' }],
-  EntityAtIndexFunction: [{ key: 'list', label: 'Entity list' }, { key: 'index', label: 'Index' }],
-  EntityAttributeValueFunction: [{ key: 'entity', label: 'Entity' }, { key: 'attributeName', label: 'Attribute name' }],
-  FindEntitiesByTagFunction: [{ key: 'tag', label: 'Tag' }],
-};
+import { ExpressionDto, expressionTypeOptions, literalTypeOptions, newExpression, newLiteralExpression } from './expression-model';
+import { FunctionDto, functionDefinitions, functionOptions, newDefaultFunction, newFunction } from './functions-model';
 
 @Component({
   selector: 'expression-editor',
@@ -20,7 +13,9 @@ export class ExpressionEditor {
   @Input() availableVariables: string[] = [];
   @Input() readOnly = false;
   @Output() readonly expressionChange = new EventEmitter<ExpressionDto>();
-  readonly functionTypes = Object.keys(functionFields) as FunctionDto['$type'][];
+  readonly expressionTypes = expressionTypeOptions;
+  readonly literalTypes = literalTypeOptions;
+  readonly functionOptions = functionOptions;
   integerError = false;
 
   setType(type: string): void {
@@ -29,16 +24,15 @@ export class ExpressionEditor {
     else if (type === 'VariableExpression' && this.availableVariables.length) {
       this.emit({ $type: type, name: this.availableVariables[0] });
     } else if (type === 'FunctionExpression') {
-      this.emit({ $type: type, function: newFunction('AddFunction') });
+      this.emit({ $type: type, function: newDefaultFunction() });
     }
   }
 
   setLiteralType(type: string): void {
     this.integerError = false;
-    const values: Record<string, TypedValueDto> = {
-      Int: { type: 'Int', value: 0 }, String: { type: 'String', value: '' },
-    };
-    if (values[type]) this.emit({ $type: 'LiteralExpression', value: values[type] });
+    if (type === 'Int' || type === 'String') {
+      this.emit(newLiteralExpression(type));
+    }
   }
 
   setLiteral(input: HTMLInputElement): void {
@@ -59,7 +53,7 @@ export class ExpressionEditor {
     }
   }
 
-  fields(fn: FunctionDto): FunctionField[] { return functionFields[fn.$type]; }
+  fields(fn: FunctionDto) { return functionDefinitions[fn.$type].fields; }
   variableOptions(): string[] {
     if (this.expression.$type !== 'VariableExpression' ||
         this.availableVariables.includes(this.expression.name)) return this.availableVariables;
@@ -75,7 +69,7 @@ export class ExpressionEditor {
     this.emit({ $type: 'FunctionExpression', function: { ...fn, [key]: value } });
   }
   setFunction(type: string): void {
-    if (this.functionTypes.includes(type as FunctionDto['$type'])) {
+    if (Object.hasOwn(functionDefinitions, type)) {
       this.emit({ $type: 'FunctionExpression', function: newFunction(type as FunctionDto['$type']) });
     }
   }

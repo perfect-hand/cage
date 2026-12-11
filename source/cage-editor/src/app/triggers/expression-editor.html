@@ -2,9 +2,9 @@
   <legend>Expression</legend>
   <label>Expression type
     <select class="text-input" [value]="expression.$type" [disabled]="readOnly" (change)="setType($any($event.target).value)">
-      <option value="LiteralExpression">Literal</option>
-      <option value="VariableExpression" [disabled]="availableVariables.length === 0">Variable</option>
-      <option value="FunctionExpression">Function</option>
+      @for (option of expressionTypes; track option.value) {
+        <option [value]="option.value" [disabled]="option.value === 'VariableExpression' && availableVariables.length === 0">{{ option.label }}</option>
+      }
     </select>
   </label>
   @switch (expression.$type) {
@@ -20,7 +20,9 @@
     @case ('LiteralExpression') {
       <label>Value type
         <select class="text-input" [value]="expression.value.type" [disabled]="readOnly" (change)="setLiteralType($any($event.target).value)">
-          <option value="Int">Integer</option><option value="String">Text</option>
+          @for (literalType of literalTypes; track literalType.value) {
+            <option [value]="literalType.value">{{ literalType.label }}</option>
+          }
         </select>
       </label>
       @if (expression.value.type === 'Int' || expression.value.type === 'String') {
@@ -39,12 +41,14 @@
     @case ('FunctionExpression') {
       <label>Function
         <select class="text-input" [value]="expression.function.$type" [disabled]="readOnly" (change)="setFunction($any($event.target).value)">
-          <option value="AddFunction">Add</option><option value="EntityAtIndexFunction">Entity at index</option><option value="EntityAttributeValueFunction">Entity attribute value</option><option value="FindEntitiesByTagFunction">Find entities by tag</option>
+          @for (option of functionOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
         </select>
       </label>
       @for (item of fields(expression.function); track item.key) {
         <div><strong>{{ item.label }}</strong>
-          <expression-editor [expression]="field(expression.function, item.key)" [readOnly]="readOnly" (expressionChange)="setFunctionField(expression.function, item.key, $event)" />
+          <expression-editor [expression]="field(expression.function, item.key)" [availableVariables]="availableVariables" [readOnly]="readOnly" (expressionChange)="setFunctionField(expression.function, item.key, $event)" />
         </div>
       }
     }

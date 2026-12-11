@@ -2,12 +2,9 @@
   <legend>Action</legend>
   <label>Action type
     <select class="text-input" [value]="mutation.$type" [disabled]="readOnly" (change)="setType($any($event.target).value)">
-      <option value="CompositeMutation">Composite</option>
-      <option value="ForEachEntityMutation">For each entity</option>
-      <option value="RepeatMutation">Repeat</option>
-      <option value="MoveEntityMutation">Move entity</option>
-      <option value="SetIntegerAttributeMutation">Set integer attribute</option>
-      <option value="ShuffleEntityListMutation">Shuffle entity list</option>
+      @for (option of mutationOptions; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
     </select>
   </label>
   @for (item of fields(); track item.key) {

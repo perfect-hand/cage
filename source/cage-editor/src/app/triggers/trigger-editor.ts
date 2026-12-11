@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Out
 import { MatButtonModule } from '@angular/material/button';
 import { ExpressionEditor } from './expression-editor';
 import { MutationEditor } from './mutation-editor';
-import { ComparisonOperatorDto, ExpressionConditionDto, MutationDto, TriggerDto, newExpression, newMutation } from './trigger-model';
+import { ComparisonOperatorDto, ExpressionConditionDto, TriggerDto, newExpression } from './trigger-model';
+import { MutationDto, newDefaultMutation } from './mutations-model';
 
 /**
  * Controlled editor: the host owns persistence and feeds each emitted value back
@@ -69,7 +70,7 @@ export class TriggerEditor implements OnChanges {
   }
   operator(value: string): ComparisonOperatorDto { return value as ComparisonOperatorDto; }
   addAction(index: number, trigger: TriggerDto): void {
-    this.replaceTrigger(index, { ...trigger, actions: [...trigger.actions, newMutation('SetIntegerAttributeMutation')] });
+    this.replaceTrigger(index, { ...trigger, actions: [...trigger.actions, newDefaultMutation()] });
   }
   replaceAction(index: number, trigger: TriggerDto, actionIndex: number, action: MutationDto): void {
     this.replaceTrigger(index, { ...trigger, actions: trigger.actions.map((item, i) => i === actionIndex ? action : item) });
