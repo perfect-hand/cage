@@ -1,5 +1,6 @@
 import type { ExpressionDto } from './expression-model';
 import type { MutationDto } from './mutations-model';
+import type { ComparisonOperatorDto } from './comparison-operator-model';
 
 export type { EntityDto, ExpressionDto, TypedValueDto } from './expression-model';
 export { newExpression } from './expression-model';
@@ -8,8 +9,7 @@ export { newDefaultFunction, newFunction } from './functions-model';
 export type { MutationDto } from './mutations-model';
 export { newDefaultMutation, newMutation } from './mutations-model';
 
-export type ComparisonOperatorDto =
-  | 'Equal' | 'NotEqual' | 'LessThan' | 'LessThanOrEqual' | 'GreaterThan' | 'GreaterThanOrEqual';
+export type { ComparisonOperatorDto } from './comparison-operator-model';
 
 export interface ExpressionConditionDto {
   left: ExpressionDto;

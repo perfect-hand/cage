@@ -14,7 +14,7 @@ export type TypedValueDto =
 export type ExpressionDto =
   | { $type: 'LiteralExpression'; value: TypedValueDto }
   | { $type: 'VariableExpression'; name: string }
-  | { $type: 'FunctionExpression'; function: import('./functions-model').FunctionDto };
+  | { $type: 'FunctionExpression'; function: FunctionDto };
 
 export const expressionTypeOptions = [
   { value: 'LiteralExpression', label: 'Literal' },
@@ -37,3 +37,5 @@ export function newLiteralExpression(type: 'Int' | 'String'): Extract<Expression
 export function newExpression(): ExpressionDto {
   return newLiteralExpression('Int');
 }
+import type { FunctionDto } from './functions-model';
+

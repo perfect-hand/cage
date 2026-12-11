@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ExpressionEditor } from './expression-editor';
 import { ExpressionDto } from './expression-model';
 import { MutationDto, mutationDefinitions, mutationOptions, newDefaultMutation, newMutation } from './mutations-model';
 
 @Component({
   selector: 'mutation-editor',
-  imports: [ExpressionEditor, MatButtonModule],
+  imports: [ExpressionEditor, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './mutation-editor.html',
   styleUrl: './trigger-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

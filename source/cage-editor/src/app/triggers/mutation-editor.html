@@ -24,9 +24,9 @@
           <mutation-editor [mutation]="child" [availableVariables]="childVariables()" [readOnly]="readOnly" (mutationChange)="replace(mutation.mutations, i, $event)" />
           @if (!readOnly) {
             <div class="form-actions">
-              <button mat-button type="button" [disabled]="i === 0" (click)="move(mutation.mutations, i, -1)" [attr.aria-label]="'Move nested action ' + (i + 1) + ' up'">Move up</button>
-              <button mat-button type="button" [disabled]="i === mutation.mutations.length - 1" (click)="move(mutation.mutations, i, 1)" [attr.aria-label]="'Move nested action ' + (i + 1) + ' down'">Move down</button>
-              <button mat-button type="button" (click)="remove(mutation.mutations, i)" [attr.aria-label]="'Delete nested action ' + (i + 1)">Delete</button>
+              <button mat-icon-button type="button" [disabled]="i === 0" (click)="move(mutation.mutations, i, -1)" [attr.aria-label]="'Move nested action ' + (i + 1) + ' up'" [matTooltip]="'Move nested action ' + (i + 1) + ' up'"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
+              <button mat-icon-button type="button" [disabled]="i === mutation.mutations.length - 1" (click)="move(mutation.mutations, i, 1)" [attr.aria-label]="'Move nested action ' + (i + 1) + ' down'" [matTooltip]="'Move nested action ' + (i + 1) + ' down'"><mat-icon aria-hidden="true">arrow_downward</mat-icon></button>
+              <button mat-icon-button type="button" (click)="remove(mutation.mutations, i)" [attr.aria-label]="'Delete nested action ' + (i + 1)" [matTooltip]="'Delete nested action ' + (i + 1)"><mat-icon aria-hidden="true">delete</mat-icon></button>
             </div>
           }
         </div>

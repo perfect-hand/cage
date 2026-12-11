@@ -1,8 +1,12 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ExpressionEditor } from './expression-editor';
 import { MutationEditor } from './mutation-editor';
-import { ComparisonOperatorDto, ExpressionConditionDto, TriggerDto, newExpression } from './trigger-model';
+import { ExpressionConditionDto, TriggerDto, newExpression } from './trigger-model';
+import { ComparisonOperatorDto, comparisonOperatorOptions } from './comparison-operator-model';
+import { eventVariables, gameEventOptions, newDefaultEventName } from './game-event-model';
 import { MutationDto, newDefaultMutation } from './mutations-model';
 
 /**
@@ -11,7 +15,7 @@ import { MutationDto, newDefaultMutation } from './mutations-model';
  */
 @Component({
   selector: 'trigger-editor',
-  imports: [ExpressionEditor, MutationEditor, MatButtonModule],
+  imports: [ExpressionEditor, MutationEditor, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './trigger-editor.html',
   styleUrl: './trigger-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +27,8 @@ export class TriggerEditor implements OnChanges {
   @Output() readonly saveTrigger = new EventEmitter<number>();
   @Output() readonly deleteTrigger = new EventEmitter<number>();
   selectedTriggerIndex: number | null = null;
+  readonly eventOptions = gameEventOptions;
+  readonly comparisonOptions = comparisonOperatorOptions;
 
   ngOnChanges(): void {
     if (this.selectedTriggerIndex === null && this.triggers.length) {
@@ -34,16 +40,14 @@ export class TriggerEditor implements OnChanges {
 
   addTrigger(): void {
     this.selectedTriggerIndex = this.triggers.length;
-    this.emit([...this.triggers, { eventName: 'MatchInitializationEvent', conditions: [], actions: [] }]);
+    this.emit([...this.triggers, { eventName: newDefaultEventName(), conditions: [], actions: [] }]);
   }
   selectTrigger(index: number): void { this.selectedTriggerIndex = index; }
   selectedTrigger(): TriggerDto | undefined {
     return this.selectedTriggerIndex === null ? undefined : this.triggers[this.selectedTriggerIndex];
   }
   eventVariables(eventName: string): string[] {
-    return eventName === 'IntegerAttributeChangedEvent'
-      ? ['eventEntity', 'eventAttribute', 'eventOldValue', 'eventNewValue']
-      : [];
+    return eventVariables(eventName);
   }
   selectedEventVariables(): string[] {
     const trigger = this.selectedTrigger();
@@ -68,7 +72,9 @@ export class TriggerEditor implements OnChanges {
     [conditions[conditionIndex], conditions[target]] = [conditions[target], conditions[conditionIndex]];
     this.replaceTrigger(index, { ...trigger, conditions });
   }
-  operator(value: string): ComparisonOperatorDto { return value as ComparisonOperatorDto; }
+  operator(value: string): ComparisonOperatorDto {
+    return comparisonOperatorOptions.find((option) => option.value === value)?.value ?? 'Equal';
+  }
   addAction(index: number, trigger: TriggerDto): void {
     this.replaceTrigger(index, { ...trigger, actions: [...trigger.actions, newDefaultMutation()] });
   }

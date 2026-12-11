@@ -1,4 +1,5 @@
-import { ExpressionDto, newExpression } from './expression-model';
+import { newExpression } from './expression-model';
+import type { ExpressionDto } from './expression-model';
 
 export type FunctionDto =
   | { $type: 'AddFunction'; operand1: ExpressionDto; operand2: ExpressionDto }

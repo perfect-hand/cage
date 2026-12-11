@@ -24,11 +24,12 @@
       <legend>Trigger {{ selectedTriggerIndex! + 1 }}</legend>
       <label>Event name
         <select class="text-input" [value]="trigger.eventName" [disabled]="readOnly" (change)="replaceTrigger(selectedTriggerIndex!, { ...trigger, eventName: $any($event.target).value })">
-          @if (trigger.eventName !== 'MatchInitializationEvent' && trigger.eventName !== 'IntegerAttributeChangedEvent') {
+          @if (!eventOptions.some(option => option.value === trigger.eventName)) {
             <option [value]="trigger.eventName">{{ trigger.eventName }} (unknown event)</option>
           }
-          <option value="MatchInitializationEvent">Match initialization</option>
-          <option value="IntegerAttributeChangedEvent">Integer attribute changed</option>
+          @for (option of eventOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
         </select>
       </label>
       <section aria-label="Conditions">
@@ -40,15 +41,17 @@
             <div><strong>Left</strong><expression-editor [expression]="condition.left" [availableVariables]="eventVariables(trigger.eventName)" [readOnly]="readOnly" (expressionChange)="replaceCondition(selectedTriggerIndex!, trigger, j, { ...condition, left: $event })" /></div>
             <label>Comparison
               <select class="text-input" [value]="condition.operator" [disabled]="readOnly" (change)="replaceCondition(selectedTriggerIndex ?? 0, trigger, j, { ...condition, operator: operator($any($event.target).value) })">
-                <option value="Equal">Equal</option><option value="NotEqual">Not equal</option><option value="LessThan">Less than</option><option value="LessThanOrEqual">Less than or equal</option><option value="GreaterThan">Greater than</option><option value="GreaterThanOrEqual">Greater than or equal</option>
+                @for (option of comparisonOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
               </select>
             </label>
             <div><strong>Right</strong><expression-editor [expression]="condition.right" [availableVariables]="eventVariables(trigger.eventName)" [readOnly]="readOnly" (expressionChange)="replaceCondition(selectedTriggerIndex!, trigger, j, { ...condition, right: $event })" /></div>
             @if (!readOnly) {
               <div class="form-actions">
-                <button mat-button type="button" [disabled]="j === 0" (click)="moveCondition(selectedTriggerIndex!, trigger, j, -1)" [attr.aria-label]="'Move condition ' + (j + 1) + ' up'">Move up</button>
-                <button mat-button type="button" [disabled]="j === trigger.conditions.length - 1" (click)="moveCondition(selectedTriggerIndex!, trigger, j, 1)" [attr.aria-label]="'Move condition ' + (j + 1) + ' down'">Move down</button>
-                <button mat-button type="button" (click)="removeCondition(selectedTriggerIndex!, trigger, j)" [attr.aria-label]="'Delete condition ' + (j + 1)">Delete condition</button>
+                <button mat-icon-button type="button" [disabled]="j === 0" (click)="moveCondition(selectedTriggerIndex!, trigger, j, -1)" [attr.aria-label]="'Move condition ' + (j + 1) + ' up'" [matTooltip]="'Move condition ' + (j + 1) + ' up'"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
+                <button mat-icon-button type="button" [disabled]="j === trigger.conditions.length - 1" (click)="moveCondition(selectedTriggerIndex!, trigger, j, 1)" [attr.aria-label]="'Move condition ' + (j + 1) + ' down'" [matTooltip]="'Move condition ' + (j + 1) + ' down'"><mat-icon aria-hidden="true">arrow_downward</mat-icon></button>
+                <button mat-icon-button type="button" (click)="removeCondition(selectedTriggerIndex!, trigger, j)" [attr.aria-label]="'Delete condition ' + (j + 1)" [matTooltip]="'Delete condition ' + (j + 1)"><mat-icon aria-hidden="true">delete</mat-icon></button>
               </div>
             }
           </fieldset>
@@ -63,9 +66,9 @@
             <mutation-editor [mutation]="action" [availableVariables]="eventVariables(trigger.eventName)" [readOnly]="readOnly" (mutationChange)="replaceAction(selectedTriggerIndex!, trigger, j, $event)" />
             @if (!readOnly) {
               <div class="form-actions">
-                <button mat-button type="button" [disabled]="j === 0" (click)="moveAction(selectedTriggerIndex!, trigger, j, -1)" [attr.aria-label]="'Move action ' + (j + 1) + ' up'">Move up</button>
-                <button mat-button type="button" [disabled]="j === trigger.actions.length - 1" (click)="moveAction(selectedTriggerIndex!, trigger, j, 1)" [attr.aria-label]="'Move action ' + (j + 1) + ' down'">Move down</button>
-                <button mat-button type="button" (click)="removeAction(selectedTriggerIndex!, trigger, j)" [attr.aria-label]="'Delete action ' + (j + 1)">Delete action</button>
+                <button mat-icon-button type="button" [disabled]="j === 0" (click)="moveAction(selectedTriggerIndex!, trigger, j, -1)" [attr.aria-label]="'Move action ' + (j + 1) + ' up'" [matTooltip]="'Move action ' + (j + 1) + ' up'"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
+                <button mat-icon-button type="button" [disabled]="j === trigger.actions.length - 1" (click)="moveAction(selectedTriggerIndex!, trigger, j, 1)" [attr.aria-label]="'Move action ' + (j + 1) + ' down'" [matTooltip]="'Move action ' + (j + 1) + ' down'"><mat-icon aria-hidden="true">arrow_downward</mat-icon></button>
+                <button mat-icon-button type="button" (click)="removeAction(selectedTriggerIndex!, trigger, j)" [attr.aria-label]="'Delete action ' + (j + 1)" [matTooltip]="'Delete action ' + (j + 1)"><mat-icon aria-hidden="true">delete</mat-icon></button>
               </div>
             }
           </div>
