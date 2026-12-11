@@ -1,3 +1,5 @@
+import type { FunctionDto } from './functions-model';
+
 /** JSON shapes used by the simulation's polymorphic converters. */
 export interface EntityDto {
   id: number;
@@ -37,5 +39,4 @@ export function newLiteralExpression(type: 'Int' | 'String'): Extract<Expression
 export function newExpression(): ExpressionDto {
   return newLiteralExpression('Int');
 }
-import type { FunctionDto } from './functions-model';
 
