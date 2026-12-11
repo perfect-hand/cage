@@ -20,4 +20,6 @@ public sealed class VariableExpression : Expression
 
     return value;
   }
+
+  public override bool IsValid() => !string.IsNullOrWhiteSpace(Name);
 }

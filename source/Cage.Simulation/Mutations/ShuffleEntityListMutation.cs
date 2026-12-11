@@ -11,6 +11,8 @@ public sealed class ShuffleEntityListMutation : Mutation
   public Expression Entity { get; set; } = null!;
   public string Attribute { get; set; } = null!;
 
+  public override bool IsValid() => Entity?.IsValid() == true && !string.IsNullOrWhiteSpace(Attribute);
+
   public override void Apply(EvaluationContext context)
   {
     var entity = Entity.Evaluate(context).AsEntity();

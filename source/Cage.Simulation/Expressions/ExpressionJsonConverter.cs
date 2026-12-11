@@ -11,7 +11,9 @@ public class ExpressionJsonConverter : JsonConverter<Expression>
   {
     using var document = JsonDocument.ParseValue(ref reader);
     var root = document.RootElement;
-    var typeString = root.GetProperty("$type").GetString();
+    if (!root.TryGetProperty("$type", out var typeElement))
+      throw new JsonException("Missing $type property for polymorphic Expression deserialization.");
+    var typeString = typeElement.GetString();
 
     return typeString switch
     {

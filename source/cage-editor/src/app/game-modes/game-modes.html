@@ -19,7 +19,7 @@
         <tbody>
           @for (gameMode of filteredGameModes(); track gameMode.id) {
             <tr>
-              <td>{{ gameMode.name }}</td>
+              <td><a [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-modes', gameMode.id, 'triggers']">{{ gameMode.name }}</a></td>
               <td>
                 @if (!isReadOnly()) {
                   <button mat-icon-button type="button"

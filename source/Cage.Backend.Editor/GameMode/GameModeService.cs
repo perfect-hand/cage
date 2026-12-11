@@ -1,4 +1,5 @@
 using Cage.Backend.Editor.Title;
+using Cage.Backend.Editor.Trigger;
 
 namespace Cage.Backend.Editor.GameMode;
 
@@ -6,13 +7,16 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
 {
   public const int MaximumGameModesPerTitle = 10;
   public const int MaximumGameModeNameLength = 50;
+  public const string TriggerOwnerType = "GameMode";
 
   private readonly GameModeMapper mapper = new();
   private readonly ILogger<GameModeService> logger;
+  private readonly TriggerService triggerService;
 
   public GameModeService(ILogger<GameModeService> logger) : base(new GameModeDao())
   {
     this.logger = logger;
+    triggerService = new TriggerService(logger);
   }
 
   public async Task<GameModeDto> Create(string organizationId, string titleId, string versionId, GameModeDto dto, string? user)
@@ -36,9 +40,12 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
   public async Task<List<GameModeDto>> ReadAll(string organizationId, string titleId, string versionId, string? user)
   {
     await EnsureAccess(organizationId, titleId, versionId, user);
-    return (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
-        .Select(mapper.ToDto)
-        .ToList();
+    var result = new List<GameModeDto>();
+    foreach (var entity in await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
+    {
+      result.Add(mapper.ToDto(entity));
+    }
+    return result;
   }
 
   public async Task<GameModeDto?> Read(string organizationId, string titleId, string versionId, string gameModeId, string? user)
@@ -49,7 +56,7 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
     return gameMode is null ? null : mapper.ToDto(gameMode);
   }
 
-  public async Task<bool> Update(string organizationId, string titleId, string versionId, string gameModeId, GameModeDto dto, string? user)
+  public async Task<GameModeDto?> Update(string organizationId, string titleId, string versionId, string gameModeId, GameModeDto dto, string? user)
   {
     var version = await EnsureAccess(organizationId, titleId, versionId, user);
     EnsureWritable(version);
@@ -59,7 +66,7 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
     var existing = gameModes.SingleOrDefault(gameMode => gameMode.RowKey == gameModeId);
     if (existing is null)
     {
-      return false;
+      return null;
     }
 
     await PreserveForChildren(titleId, versionId, existing);
@@ -68,7 +75,7 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
     existing.IsDeleted = false;
     await entityDao.Update(versionId, existing);
     logger.LogInformation("Game mode {} updated in title version {}.", gameModeId, versionId);
-    return true;
+    return mapper.ToDto(existing);
   }
 
   public async Task<bool> Delete(string organizationId, string titleId, string versionId, string gameModeId, string? user)
@@ -83,10 +90,12 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
       return false;
     }
 
+    await triggerService.PreserveTriggersForChildren(titleId, versionId, TriggerOwnerType, gameModeId);
     await PreserveForChildren(titleId, versionId, existing);
     if (version.ParentVersionId is null)
     {
       await entityDao.Delete(versionId, gameModeId);
+      await triggerService.OnOwnerDeleted(versionId, TriggerOwnerType, gameModeId);
     }
     else
     {
@@ -115,5 +124,51 @@ public class GameModeService : VersionedTitleEntityService<GameModeEntity>
     {
       throw new ArgumentException($"Game mode names must be non-empty and cannot exceed {MaximumGameModeNameLength} characters.", nameof(dto));
     }
+
   }
+
+  public async Task<List<TriggerDto>?> ReadTriggers(string organizationId, string titleId, string versionId, string gameModeId, string? user)
+  {
+    await EnsureAccess(organizationId, titleId, versionId, user);
+    if (await FindGameMode(titleId, versionId, gameModeId) is null) return null;
+    return await triggerService.Read(titleId, versionId, TriggerOwnerType, gameModeId);
+  }
+
+  public async Task<TriggerDto?> CreateTrigger(string organizationId, string titleId, string versionId, string gameModeId, TriggerDto trigger, string? user)
+  {
+    var version = await EnsureAccess(organizationId, titleId, versionId, user);
+    EnsureWritable(version);
+    if (await FindGameMode(titleId, versionId, gameModeId) is null) return null;
+    return await triggerService.Create(titleId, versionId, TriggerOwnerType, gameModeId, trigger);
+  }
+
+  public async Task<TriggerDto?> UpdateTrigger(string organizationId, string titleId, string versionId, string gameModeId,
+      string triggerId, TriggerDto trigger, string? user)
+  {
+    var version = await EnsureAccess(organizationId, titleId, versionId, user);
+    EnsureWritable(version);
+    if (await FindGameMode(titleId, versionId, gameModeId) is null) return null;
+    try
+    {
+      return await triggerService.Update(titleId, versionId, TriggerOwnerType, gameModeId, triggerId, trigger);
+    }
+    catch (KeyNotFoundException)
+    {
+      return null;
+    }
+  }
+
+  public async Task<bool> DeleteTrigger(string organizationId, string titleId, string versionId, string gameModeId,
+      string triggerId, string? user)
+  {
+    var version = await EnsureAccess(organizationId, titleId, versionId, user);
+    EnsureWritable(version);
+    if (await FindGameMode(titleId, versionId, gameModeId) is null) return false;
+    return await triggerService.Delete(titleId, versionId, TriggerOwnerType, gameModeId, triggerId);
+  }
+
+  private async Task<GameModeEntity?> FindGameMode(string titleId, string versionId, string gameModeId) =>
+      (await entityDao.QueryByTitleVersionAndAncestors(titleId, versionId))
+          .SingleOrDefault(entity => entity.RowKey == gameModeId);
+
 }

@@ -8,6 +8,8 @@ namespace Cage.Simulation.Functions;
 [JsonConverter(typeof(FunctionJsonConverter))]
 public abstract class Function
 {
+  public abstract bool IsValid();
+
   public abstract TypedValue Call(EvaluationContext context);
 
   internal abstract void WriteToJson(Utf8JsonWriter writer, JsonSerializerOptions options);

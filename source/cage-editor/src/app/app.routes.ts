@@ -28,6 +28,7 @@ import { PrivacyPolicy } from './privacy-policy/privacy-policy';
 import { Usages } from './usages/usages';
 import { GameModes } from './game-modes/game-modes';
 import { GameModeForm } from './game-modes/game-mode-form';
+import { GameModeTriggers } from './game-modes/game-mode-triggers';
 import { GameLevels } from './game-levels/game-levels';
 import { GameLevelForm } from './game-levels/game-level-form';
 import { DeckLists } from './deck-lists/deck-lists';
@@ -81,6 +82,10 @@ export const routes: Routes = [
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-modes/:gameModeId/edit',
         component: GameModeForm,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-modes/:gameModeId/triggers',
+        component: GameModeTriggers,
       },
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-levels',

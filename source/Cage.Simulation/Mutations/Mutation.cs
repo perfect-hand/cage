@@ -7,6 +7,8 @@ namespace Cage.Simulation.Mutations;
 [JsonConverter(typeof(MutationJsonConverter))]
 public abstract class Mutation
 {
+  public abstract bool IsValid();
+
   public abstract void Apply(EvaluationContext context);
 
   internal abstract void WriteToJson(Utf8JsonWriter writer, JsonSerializerOptions options);

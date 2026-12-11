@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.trigger, .condition, .expression, .mutation {
+  min-width: 0;
+  margin: var(--app-space-sm) 0;
+  padding: var(--app-space-md);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--mat-sys-corner-medium);
+}
+
+.trigger > label, .condition > label, .expression > label, .mutation > label {
+  display: block;
+  margin: var(--app-space-sm) 0;
+}
+
+.nested-action {
+  margin: var(--app-space-md) 0;
+}
+
+.trigger-master {
+  display: grid;
+  align-content: start;
+  gap: var(--app-space-sm);
+}
+
+.trigger-list {
+  display: grid;
+  gap: var(--app-space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  button[aria-pressed='true'] {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+}
+
+.trigger-detail {
+  min-width: 0;
+}

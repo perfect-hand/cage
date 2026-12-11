@@ -1,0 +1,90 @@
+<section aria-label="Triggers">
+  <h2>Triggers</h2>
+  <div class="master-detail">
+    <aside class="trigger-master" aria-label="Trigger list">
+      @if (!readOnly) { <button mat-button type="button" (click)="addTrigger()">Add trigger</button> }
+      @if (triggers.length === 0) {
+        <p>No triggers.</p>
+      } @else {
+        <ul class="trigger-list">
+          @for (trigger of triggers; track $index; let i = $index) {
+            <li>
+              <button mat-button type="button" [attr.aria-pressed]="selectedTriggerIndex === i"
+                (click)="selectTrigger(i)">
+                Trigger {{ i + 1 }} — {{ trigger.eventName }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+    <div class="trigger-detail">
+      @if (selectedTrigger(); as trigger) {
+      <fieldset class="trigger">
+      <legend>Trigger {{ selectedTriggerIndex! + 1 }}</legend>
+      <label>Event name
+        <select class="text-input" [value]="trigger.eventName" [disabled]="readOnly" (change)="replaceTrigger(selectedTriggerIndex!, { ...trigger, eventName: $any($event.target).value })">
+          @if (!isKnownEvent(trigger.eventName)) {
+            <option [value]="trigger.eventName">{{ trigger.eventName }} (unknown event)</option>
+          }
+          @for (option of eventOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <section aria-label="Conditions">
+        <h3>Conditions</h3>
+        <p>All conditions must be true. An empty list always matches.</p>
+        @for (condition of trigger.conditions; track $index; let j = $index) {
+          <fieldset class="condition">
+            <legend>Condition {{ j + 1 }}</legend>
+            <div><strong>Left</strong><expression-editor [expression]="condition.left" [availableVariables]="eventVariables(trigger.eventName)" [readOnly]="readOnly" (expressionChange)="replaceCondition(selectedTriggerIndex!, trigger, j, { ...condition, left: $event })" /></div>
+            <label>Comparison
+              <select class="text-input" [value]="condition.operator" [disabled]="readOnly" (change)="replaceCondition(selectedTriggerIndex ?? 0, trigger, j, { ...condition, operator: operator($any($event.target).value) })">
+                @for (option of comparisonOptions; track option.value) {
+                  <option [value]="option.value">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+            <div><strong>Right</strong><expression-editor [expression]="condition.right" [availableVariables]="eventVariables(trigger.eventName)" [readOnly]="readOnly" (expressionChange)="replaceCondition(selectedTriggerIndex!, trigger, j, { ...condition, right: $event })" /></div>
+            @if (!readOnly) {
+              <div class="form-actions">
+                <button mat-icon-button type="button" [disabled]="j === 0" (click)="moveCondition(selectedTriggerIndex!, trigger, j, -1)" [attr.aria-label]="'Move condition ' + (j + 1) + ' up'" [matTooltip]="'Move condition ' + (j + 1) + ' up'"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
+                <button mat-icon-button type="button" [disabled]="j === trigger.conditions.length - 1" (click)="moveCondition(selectedTriggerIndex!, trigger, j, 1)" [attr.aria-label]="'Move condition ' + (j + 1) + ' down'" [matTooltip]="'Move condition ' + (j + 1) + ' down'"><mat-icon aria-hidden="true">arrow_downward</mat-icon></button>
+                <button mat-icon-button type="button" (click)="removeCondition(selectedTriggerIndex!, trigger, j)" [attr.aria-label]="'Delete condition ' + (j + 1)" [matTooltip]="'Delete condition ' + (j + 1)"><mat-icon aria-hidden="true">delete</mat-icon></button>
+              </div>
+            }
+          </fieldset>
+        }
+        @if (!readOnly) { <button mat-button type="button" (click)="addCondition(selectedTriggerIndex!, trigger)">Add condition</button> }
+      </section>
+      <section aria-label="Actions">
+        <h3>Actions</h3>
+        <p>Actions execute in order.</p>
+        @for (action of trigger.actions; track $index; let j = $index) {
+          <div class="nested-action">
+            <mutation-editor [mutation]="action" [availableVariables]="eventVariables(trigger.eventName)" [readOnly]="readOnly" (mutationChange)="replaceAction(selectedTriggerIndex!, trigger, j, $event)" />
+            @if (!readOnly) {
+              <div class="form-actions">
+                <button mat-icon-button type="button" [disabled]="j === 0" (click)="moveAction(selectedTriggerIndex!, trigger, j, -1)" [attr.aria-label]="'Move action ' + (j + 1) + ' up'" [matTooltip]="'Move action ' + (j + 1) + ' up'"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
+                <button mat-icon-button type="button" [disabled]="j === trigger.actions.length - 1" (click)="moveAction(selectedTriggerIndex!, trigger, j, 1)" [attr.aria-label]="'Move action ' + (j + 1) + ' down'" [matTooltip]="'Move action ' + (j + 1) + ' down'"><mat-icon aria-hidden="true">arrow_downward</mat-icon></button>
+                <button mat-icon-button type="button" (click)="removeAction(selectedTriggerIndex!, trigger, j)" [attr.aria-label]="'Delete action ' + (j + 1)" [matTooltip]="'Delete action ' + (j + 1)"><mat-icon aria-hidden="true">delete</mat-icon></button>
+              </div>
+            }
+          </div>
+        }
+        @if (!readOnly) { <button mat-button type="button" (click)="addAction(selectedTriggerIndex!, trigger)">Add action</button> }
+      </section>
+      @if (!readOnly) {
+        <div class="form-actions">
+          <button mat-button type="button" (click)="saveTrigger.emit(selectedTriggerIndex!)" [attr.aria-label]="'Save trigger ' + (selectedTriggerIndex! + 1)">Save trigger</button>
+          <button mat-button type="button" (click)="deleteTrigger.emit(selectedTriggerIndex!)" [attr.aria-label]="'Delete trigger ' + (selectedTriggerIndex! + 1)">Delete trigger</button>
+        </div>
+      }
+      </fieldset>
+      } @else {
+        <p>Select a trigger to edit its details.</p>
+      }
+    </div>
+  </div>
+</section>

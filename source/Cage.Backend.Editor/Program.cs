@@ -9,6 +9,7 @@ using Cage.Backend.Editor.Info;
 using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
 using Cage.Backend.Editor.Title;
+using Cage.Backend.Editor.Trigger;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
@@ -102,6 +103,10 @@ organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/ga
 organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes", CreateVersionGameMode);
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}", UpdateVersionGameMode);
 organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}", DeleteVersionGameMode);
+organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers", GetVersionGameModeTriggers);
+organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers", CreateVersionGameModeTrigger);
+organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers/{triggerId}", UpdateVersionGameModeTrigger);
+organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers/{triggerId}", DeleteVersionGameModeTrigger);
 
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels", GetAllVersionGameLevels);
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/game-levels/{gameLevelId}", GetVersionGameLevel);
@@ -144,10 +149,6 @@ static async Task<IResult> GetAllOrganizations(OrganizationService organizationS
   catch (UnauthorizedAccessException)
   {
     return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
-  }
-  catch (InvalidOperationException)
-  {
-    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
   }
 }
 
@@ -200,6 +201,10 @@ static async Task<IResult> DeleteOrganization(OrganizationService organizationSe
   catch (UnauthorizedAccessException)
   {
     return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
   }
 }
 
@@ -561,7 +566,93 @@ static async Task<IResult> UpdateVersionGameMode(GameModeService gameModeService
   var user = GetUser(httpContext);
   try
   {
-    return await gameModeService.Update(organizationId, titleId, versionId, gameModeId, dto, user)
+    var updated = await gameModeService.Update(organizationId, titleId, versionId, gameModeId, dto, user);
+    return updated is null ? TypedResults.NotFound() : TypedResults.NoContent();
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> GetVersionGameModeTriggers(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    var triggers = await gameModeService.ReadTriggers(organizationId, titleId, versionId, gameModeId, user);
+    return triggers is null ? TypedResults.NotFound() : TypedResults.Ok(triggers);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> CreateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, TriggerDto trigger, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    var created = await gameModeService.CreateTrigger(organizationId, titleId, versionId, gameModeId, trigger, user);
+    return created is null
+        ? TypedResults.NotFound()
+        : TypedResults.Created($"/organizations/{organizationId}/titles/{titleId}/versions/{versionId}/game-modes/{gameModeId}/triggers/{created.Id}", created);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> UpdateVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, TriggerDto trigger, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    var updated = await gameModeService.UpdateTrigger(organizationId, titleId, versionId, gameModeId, triggerId, trigger, user);
+    return updated is null ? TypedResults.NotFound() : TypedResults.Ok(updated);
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
+  catch (InvalidOperationException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status409Conflict);
+  }
+}
+
+static async Task<IResult> DeleteVersionGameModeTrigger(GameModeService gameModeService, string organizationId, string titleId, string versionId, string gameModeId, string triggerId, HttpContext httpContext)
+{
+  var user = GetUser(httpContext);
+  try
+  {
+    return await gameModeService.DeleteTrigger(organizationId, titleId, versionId, gameModeId, triggerId, user)
         ? TypedResults.NoContent()
         : TypedResults.NotFound();
   }

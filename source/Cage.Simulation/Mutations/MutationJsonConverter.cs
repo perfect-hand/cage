@@ -21,6 +21,8 @@ public class MutationJsonConverter : JsonConverter<Mutation>
     // Use reflection to create a default instance in the mutations namespace
     var type = typeof(Mutation).Assembly.GetType($"{typeof(Mutation).Namespace}.{typeName}")
         ?? throw new JsonException($"Unknown mutation type: {typeName}");
+    if (type.IsAbstract || !typeof(Mutation).IsAssignableFrom(type))
+      throw new JsonException($"Invalid mutation type: {typeName}");
 
     var mutation = Activator.CreateInstance(type) as Mutation
         ?? throw new JsonException($"Failed to instantiate mutation type: {typeName}");

@@ -30,6 +30,8 @@ public sealed class EntityAtIndexFunction : Function
     return new TypedValue(list[index]);
   }
 
+  public override bool IsValid() => EntityList?.IsValid() == true && ListIndex?.IsValid() == true;
+
   internal override void WriteToJson(Utf8JsonWriter writer, JsonSerializerOptions options)
   {
     writer.WritePropertyName("list");

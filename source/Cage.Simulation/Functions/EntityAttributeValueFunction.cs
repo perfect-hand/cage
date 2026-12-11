@@ -29,6 +29,8 @@ public sealed class EntityAttributeValueFunction : Function
     return value;
   }
 
+  public override bool IsValid() => Entity?.IsValid() == true && AttributeName?.IsValid() == true;
+
   internal override void WriteToJson(Utf8JsonWriter writer, JsonSerializerOptions options)
   {
     writer.WritePropertyName("entity");

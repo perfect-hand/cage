@@ -7,6 +7,7 @@ using Cage.Backend.Editor.Tag;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.GameLevel;
 using Cage.Backend.Editor.DeckList;
+using Cage.Backend.Editor.Trigger;
 
 namespace Cage.Backend.Editor.Title;
 
@@ -26,6 +27,7 @@ public class TitleService
   private readonly CardSetDao cardSetDao;
   private readonly CardDao cardDao;
   private readonly DeckListDao deckListDao;
+  private readonly TriggerDao triggerDao;
   private readonly OrganizationDao organizationDao;
   private readonly ILogger<TitleService> logger;
 
@@ -42,6 +44,7 @@ public class TitleService
     cardSetDao = new CardSetDao();
     cardDao = new CardDao();
     deckListDao = new DeckListDao();
+    triggerDao = new TriggerDao();
     organizationDao = new OrganizationDao();
     this.logger = logger;
   }
@@ -118,6 +121,7 @@ public class TitleService
         await cardSetDao.DeleteByTitleVersion(version.RowKey);
         await cardDao.DeleteByTitleVersion(version.RowKey);
         await deckListDao.DeleteByTitleVersion(version.RowKey);
+        await triggerDao.DeleteByTitleVersion(version.RowKey);
       }
 
       await titleVersionDao.DeleteByTitle(titleId);

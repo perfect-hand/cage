@@ -10,6 +10,9 @@ public sealed class ExpressionCondition
   public ComparisonOperator Operator { get; set; }
   public Expression Right { get; set; } = null!;
 
+  public bool IsValid() =>
+      Enum.IsDefined(Operator) && Left?.IsValid() == true && Right?.IsValid() == true;
+
   public bool Evaluate(EvaluationContext context)
   {
     var leftValue = Left.Evaluate(context);

@@ -12,6 +12,11 @@ public sealed class ForEachEntityMutation : Mutation
   public Expression EntityList { get; set; } = null!;
   public List<Mutation> Mutations { get; set; } = new();
 
+  public override bool IsValid() =>
+      !string.IsNullOrWhiteSpace(LoopVariable) &&
+      EntityList?.IsValid() == true &&
+      Mutations is not null && Mutations.All(mutation => mutation?.IsValid() == true);
+
   public override void Apply(EvaluationContext context)
   {
     var list = EntityList.Evaluate(context).AsEntityList();

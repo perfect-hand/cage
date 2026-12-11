@@ -14,4 +14,6 @@ public sealed class LiteralExpression : Expression
   }
 
   internal override TypedValue Evaluate(EvaluationContext context) => Value;
+
+  public override bool IsValid() => Value?.IsValid() == true;
 }

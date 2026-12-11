@@ -1,0 +1,56 @@
+<fieldset class="expression">
+  <legend>Expression</legend>
+  <label>Expression type
+    <select class="text-input" [value]="expression.$type" [disabled]="readOnly" (change)="setType($any($event.target).value)">
+      @for (option of expressionTypes; track option.value) {
+        <option [value]="option.value" [disabled]="option.value === 'VariableExpression' && availableVariables.length === 0">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+  @switch (expression.$type) {
+    @case ('VariableExpression') {
+      <label>Variable
+        <select class="text-input" [value]="expression.name" [disabled]="readOnly" (change)="setVariable($any($event.target).value)">
+          @for (name of variableOptions(); track name) {
+            <option [value]="name">{{ name }}</option>
+          }
+        </select>
+      </label>
+    }
+    @case ('LiteralExpression') {
+      <label>Value type
+        <select class="text-input" [value]="expression.value.type" [disabled]="readOnly" (change)="setLiteralType($any($event.target).value)">
+          @for (literalType of literalTypes; track literalType.value) {
+            <option [value]="literalType.value">{{ literalType.label }}</option>
+          }
+        </select>
+      </label>
+      @if (expression.value.type === 'Int' || expression.value.type === 'String') {
+        <label>Value
+          @if (expression.value.type === 'Int') {
+            <input class="text-input" type="text" inputmode="numeric" [value]="expression.value.value" [disabled]="readOnly" [attr.aria-invalid]="integerError" (change)="setLiteral($any($event.target))">
+          } @else {
+            <input class="text-input" type="text" [value]="expression.value.value" [disabled]="readOnly" (input)="setLiteral($any($event.target))">
+          }
+        </label>
+        @if (integerError) { <p class="field-error" role="alert">Enter a signed 32-bit integer. The previous value has been restored.</p> }
+      } @else {
+        <p>Entities must be referenced through expressions, not entered as literal values.</p>
+      }
+    }
+    @case ('FunctionExpression') {
+      <label>Function
+        <select class="text-input" [value]="expression.function.$type" [disabled]="readOnly" (change)="setFunction($any($event.target).value)">
+          @for (option of functionOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      @for (item of fields(expression.function); track item.key) {
+        <div><strong>{{ item.label }}</strong>
+          <expression-editor [expression]="field(expression.function, item.key)" [availableVariables]="availableVariables" [readOnly]="readOnly" (expressionChange)="setFunctionField(expression.function, item.key, $event)" />
+        </div>
+      }
+    }
+  }
+</fieldset>

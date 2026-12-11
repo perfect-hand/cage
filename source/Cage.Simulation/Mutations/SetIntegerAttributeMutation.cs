@@ -11,6 +11,9 @@ public sealed class SetIntegerAttributeMutation : Mutation
   public string Attribute { get; set; } = null!;
   public Expression NewValue { get; set; } = null!;
 
+  public override bool IsValid() =>
+      Entity?.IsValid() == true && !string.IsNullOrWhiteSpace(Attribute) && NewValue?.IsValid() == true;
+
   public override void Apply(EvaluationContext context)
   {
     var entity = Entity.Evaluate(context).AsEntity();
