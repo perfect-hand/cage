@@ -28,12 +28,19 @@ const mutationFields: Record<MutationDto['$type'], Field[]> = {
 })
 export class MutationEditor {
   @Input({ required: true }) mutation!: MutationDto;
+  @Input() availableVariables: string[] = [];
   @Input() readOnly = false;
   @Output() readonly mutationChange = new EventEmitter<MutationDto>();
   readonly types = Object.keys(mutationFields) as MutationDto['$type'][];
   newAction(): MutationDto { return newMutation('SetIntegerAttributeMutation'); }
 
   fields(): Field[] { return mutationFields[this.mutation.$type]; }
+  childVariables(): string[] {
+    if (this.mutation.$type !== 'ForEachEntityMutation' || !this.mutation.loopVariable.trim()) {
+      return this.availableVariables;
+    }
+    return [...this.availableVariables, this.mutation.loopVariable];
+  }
   text(key: string): string { return (this.mutation as unknown as Record<string, string>)[key]; }
   expression(key: string): ExpressionDto { return (this.mutation as unknown as Record<string, ExpressionDto>)[key]; }
   setType(type: string): void {

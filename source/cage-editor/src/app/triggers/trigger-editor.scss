@@ -19,3 +19,32 @@
 .nested-action {
   margin: var(--app-space-md) 0;
 }
+
+.trigger-master {
+  display: grid;
+  align-content: start;
+  gap: var(--app-space-sm);
+}
+
+.trigger-list {
+  display: grid;
+  gap: var(--app-space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  button[aria-pressed='true'] {
+    background: var(--mat-sys-secondary-container);
+    color: var(--mat-sys-on-secondary-container);
+  }
+}
+
+.trigger-detail {
+  min-width: 0;
+}

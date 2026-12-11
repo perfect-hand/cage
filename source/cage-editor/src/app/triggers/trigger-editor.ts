@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ExpressionEditor } from './expression-editor';
 import { MutationEditor } from './mutation-editor';
@@ -15,14 +15,39 @@ import { ComparisonOperatorDto, ExpressionConditionDto, MutationDto, TriggerDto,
   styleUrl: './trigger-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TriggerEditor {
+export class TriggerEditor implements OnChanges {
   @Input() triggers: TriggerDto[] = [];
   @Input() readOnly = false;
   @Output() readonly triggersChange = new EventEmitter<TriggerDto[]>();
   @Output() readonly saveTrigger = new EventEmitter<number>();
   @Output() readonly deleteTrigger = new EventEmitter<number>();
+  selectedTriggerIndex: number | null = null;
 
-  addTrigger(): void { this.emit([...this.triggers, { eventName: 'MatchInitializationEvent', conditions: [], actions: [] }]); }
+  ngOnChanges(): void {
+    if (this.selectedTriggerIndex === null && this.triggers.length) {
+      this.selectedTriggerIndex = 0;
+    } else if (this.selectedTriggerIndex !== null && this.selectedTriggerIndex >= this.triggers.length) {
+      this.selectedTriggerIndex = this.triggers.length ? this.triggers.length - 1 : null;
+    }
+  }
+
+  addTrigger(): void {
+    this.selectedTriggerIndex = this.triggers.length;
+    this.emit([...this.triggers, { eventName: 'MatchInitializationEvent', conditions: [], actions: [] }]);
+  }
+  selectTrigger(index: number): void { this.selectedTriggerIndex = index; }
+  selectedTrigger(): TriggerDto | undefined {
+    return this.selectedTriggerIndex === null ? undefined : this.triggers[this.selectedTriggerIndex];
+  }
+  eventVariables(eventName: string): string[] {
+    return eventName === 'IntegerAttributeChangedEvent'
+      ? ['eventEntity', 'eventAttribute', 'eventOldValue', 'eventNewValue']
+      : [];
+  }
+  selectedEventVariables(): string[] {
+    const trigger = this.selectedTrigger();
+    return trigger ? this.eventVariables(trigger.eventName) : [];
+  }
   replaceTrigger(index: number, trigger: TriggerDto): void {
     this.emit(this.triggers.map((item, i) => i === index ? trigger : item));
   }

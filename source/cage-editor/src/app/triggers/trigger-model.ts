@@ -61,7 +61,7 @@ export function newFunction(type: FunctionDto['$type']): FunctionDto {
 export function newMutation(type: MutationDto['$type']): MutationDto {
   switch (type) {
     case 'CompositeMutation': return { $type: type, mutations: [] };
-    case 'ForEachEntityMutation': return { $type: type, loopVariable: '', list: newExpression(), mutations: [] };
+    case 'ForEachEntityMutation': return { $type: type, loopVariable: 'entity', list: newExpression(), mutations: [] };
     case 'RepeatMutation': return { $type: type, times: newExpression(), mutations: [] };
     case 'MoveEntityMutation': return { $type: type, entityToMove: newExpression(), sourceEntity: newExpression(), sourceAttribute: '', targetEntity: newExpression(), targetAttribute: '' };
     case 'SetIntegerAttributeMutation': return { $type: type, entity: newExpression(), attribute: '', newValue: newExpression() };

@@ -15,7 +15,7 @@
       <label>{{ item.label }} <input class="text-input" [value]="text(item.key)" [disabled]="readOnly" (input)="setField(item.key, $any($event.target).value)"></label>
     } @else {
       <div><strong>{{ item.label }}</strong>
-        <expression-editor [expression]="expression(item.key)" [readOnly]="readOnly" (expressionChange)="setField(item.key, $event)" />
+        <expression-editor [expression]="expression(item.key)" [availableVariables]="availableVariables" [readOnly]="readOnly" (expressionChange)="setField(item.key, $event)" />
       </div>
     }
   }
@@ -24,7 +24,7 @@
       <h4>Nested actions</h4>
       @for (child of mutation.mutations; track $index; let i = $index) {
         <div class="nested-action">
-          <mutation-editor [mutation]="child" [readOnly]="readOnly" (mutationChange)="replace(mutation.mutations, i, $event)" />
+          <mutation-editor [mutation]="child" [availableVariables]="childVariables()" [readOnly]="readOnly" (mutationChange)="replace(mutation.mutations, i, $event)" />
           @if (!readOnly) {
             <div class="form-actions">
               <button mat-button type="button" [disabled]="i === 0" (click)="move(mutation.mutations, i, -1)" [attr.aria-label]="'Move nested action ' + (i + 1) + ' up'">Move up</button>

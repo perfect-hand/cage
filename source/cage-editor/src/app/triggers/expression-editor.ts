@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { JsonPipe } from '@angular/common';
-import { EntityDto, ExpressionDto, FunctionDto, TypedValueDto, newExpression, newFunction } from './trigger-model';
+import { ExpressionDto, FunctionDto, TypedValueDto, newExpression, newFunction } from './trigger-model';
 
 type FunctionField = { key: string; label: string };
 const functionFields: Record<FunctionDto['$type'], FunctionField[]> = {
@@ -12,78 +11,34 @@ const functionFields: Record<FunctionDto['$type'], FunctionField[]> = {
 
 @Component({
   selector: 'expression-editor',
-  imports: [JsonPipe],
   templateUrl: './expression-editor.html',
   styleUrl: './trigger-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExpressionEditor {
   @Input({ required: true }) expression!: ExpressionDto;
+  @Input() availableVariables: string[] = [];
   @Input() readOnly = false;
   @Output() readonly expressionChange = new EventEmitter<ExpressionDto>();
   readonly functionTypes = Object.keys(functionFields) as FunctionDto['$type'][];
   integerError = false;
-  jsonError = false;
 
   setType(type: string): void {
     this.integerError = false;
-    this.jsonError = false;
     if (type === 'LiteralExpression') this.emit(newExpression());
-    else if (type === 'VariableExpression') this.emit({ $type: type, name: '' });
-    else if (type === 'FunctionExpression') this.emit({ $type: type, function: newFunction('AddFunction') });
+    else if (type === 'VariableExpression' && this.availableVariables.length) {
+      this.emit({ $type: type, name: this.availableVariables[0] });
+    } else if (type === 'FunctionExpression') {
+      this.emit({ $type: type, function: newFunction('AddFunction') });
+    }
   }
 
   setLiteralType(type: string): void {
     this.integerError = false;
-    this.jsonError = false;
     const values: Record<string, TypedValueDto> = {
       Int: { type: 'Int', value: 0 }, String: { type: 'String', value: '' },
-      Entity: { type: 'Entity', value: { id: 0, attributes: {}, tags: [] } },
-      EntityList: { type: 'EntityList', value: [] },
     };
     if (values[type]) this.emit({ $type: 'LiteralExpression', value: values[type] });
-  }
-
-  setEntityJson(input: HTMLTextAreaElement): void {
-    if (this.expression.$type !== 'LiteralExpression') return;
-    const literal = this.expression.value;
-    if (literal.type !== 'Entity' && literal.type !== 'EntityList') return;
-    try {
-      const value: unknown = JSON.parse(input.value);
-      if (literal.type === 'Entity' && this.isEntity(value)) {
-        this.jsonError = false;
-        this.emit({ ...this.expression, value: { type: 'Entity', value } });
-      } else if (literal.type === 'EntityList' && Array.isArray(value) && value.every(item => this.isEntity(item))) {
-        this.jsonError = false;
-        this.emit({ ...this.expression, value: { type: 'EntityList', value } });
-      } else {
-        throw new Error('Invalid entity');
-      }
-    } catch {
-      input.value = JSON.stringify(literal.value, null, 2);
-      this.jsonError = true;
-    }
-  }
-
-  private isEntity(value: unknown): value is EntityDto {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-    const entity = value as Record<string, unknown>;
-    if (!Number.isInteger(entity['id']) || (entity['id'] as number) < -2147483648 || (entity['id'] as number) > 2147483647 ||
-        typeof entity['attributes'] !== 'object' || entity['attributes'] === null || Array.isArray(entity['attributes']) ||
-        !Array.isArray(entity['tags']) || !entity['tags'].every(tag => typeof tag === 'string')) return false;
-    return Object.values(entity['attributes'] as Record<string, unknown>).every(item => this.isTypedValue(item));
-  }
-
-  private isTypedValue(value: unknown): boolean {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-    const typed = value as Record<string, unknown>;
-    switch (typed['type']) {
-      case 'Int': return Number.isInteger(typed['value']) && (typed['value'] as number) >= -2147483648 && (typed['value'] as number) <= 2147483647;
-      case 'String': return typeof typed['value'] === 'string';
-      case 'Entity': return this.isEntity(typed['value']);
-      case 'EntityList': return Array.isArray(typed['value']) && typed['value'].every(item => this.isEntity(item));
-      default: return false;
-    }
   }
 
   setLiteral(input: HTMLInputElement): void {
@@ -105,6 +60,14 @@ export class ExpressionEditor {
   }
 
   fields(fn: FunctionDto): FunctionField[] { return functionFields[fn.$type]; }
+  variableOptions(): string[] {
+    if (this.expression.$type !== 'VariableExpression' ||
+        this.availableVariables.includes(this.expression.name)) return this.availableVariables;
+    return [this.expression.name, ...this.availableVariables];
+  }
+  setVariable(value: string): void {
+    if (this.availableVariables.includes(value)) this.emit({ $type: 'VariableExpression', name: value });
+  }
   field(fn: FunctionDto, key: string): ExpressionDto {
     return (fn as unknown as Record<string, ExpressionDto>)[key];
   }

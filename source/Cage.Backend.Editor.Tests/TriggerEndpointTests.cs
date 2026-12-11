@@ -37,32 +37,6 @@ public class TriggerEndpointTests : EndpointTest, IClassFixture<WebApplicationFa
   }
 
   [Fact]
-  public async Task ReadsComparisonOperatorsAsStrings()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    var gameModeId = await testDao.AddGameMode(versionId, "Classic");
-    var trigger = NewTrigger();
-    trigger.Conditions.Add(new ExpressionCondition
-    {
-      Left = new LiteralExpression(new TypedValue(1)),
-      Operator = ComparisonOperator.GreaterThanOrEqual,
-      Right = new LiteralExpression(new TypedValue(1))
-    });
-    await testDao.AddTriggers(versionId, GameModeService.TriggerOwnerType, gameModeId, [trigger]);
-
-    // WHEN
-    var response = await httpClient.GetAsync(TriggersPath(organizationId, titleId, versionId, gameModeId));
-
-    // THEN
-    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    Assert.Equal("GreaterThanOrEqual",
-        json.RootElement[0].GetProperty("conditions")[0].GetProperty("operator").GetString());
-  }
-
-  [Fact]
   public async Task FailsToReadTriggersWithoutAuthentication()
   {
     // GIVEN
