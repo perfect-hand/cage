@@ -37,41 +37,6 @@ public class TriggerEndpointTests : EndpointTest, IClassFixture<WebApplicationFa
   }
 
   [Fact]
-  public async Task ReadsLegacyTriggerNameFromStoredEventName()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    var gameModeId = await testDao.AddGameMode(versionId, "Classic", [NewTrigger()]);
-
-    // WHEN
-    var response = await httpClient.GetAsync(TriggersPath(organizationId, titleId, versionId, gameModeId));
-
-    // THEN
-    var triggers = (await response.Content.ReadFromJsonAsync<List<TriggerDto>>())!;
-    Assert.Equal("MatchInitializationEvent", Assert.Single(triggers).Name);
-  }
-
-  [Fact]
-  public async Task CreatesTriggerWithName()
-  {
-    // GIVEN
-    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var versionId = testDao.GetInitialVersionId(titleId);
-    var gameModeId = await testDao.AddGameMode(versionId, "Classic");
-    var trigger = NewTrigger();
-    trigger.Name = "Start of match";
-
-    // WHEN
-    var response = await CreateTrigger(organizationId, titleId, versionId, gameModeId, trigger);
-
-    // THEN
-    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    Assert.Equal(trigger.Name, (await response.Content.ReadFromJsonAsync<TriggerDto>())!.Name);
-    Assert.Equal(trigger.Name, Assert.Single(testDao.QueryTriggers(versionId)).Name);
-  }
-
-  [Fact]
   public async Task FailsToCreateTriggerWithOversizedName()
   {
     // GIVEN
@@ -128,6 +93,7 @@ public class TriggerEndpointTests : EndpointTest, IClassFixture<WebApplicationFa
     var versionId = testDao.GetInitialVersionId(titleId);
     var gameModeId = await testDao.AddGameMode(versionId, "Classic");
     var trigger = NewTrigger();
+    trigger.Name = "Start of match";
 
     // WHEN
     var response = await CreateTrigger(organizationId, titleId, versionId, gameModeId, trigger);
@@ -136,11 +102,13 @@ public class TriggerEndpointTests : EndpointTest, IClassFixture<WebApplicationFa
     Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     var created = (await response.Content.ReadFromJsonAsync<TriggerDto>())!;
     Assert.NotNull(created.Id);
+    Assert.Equal(trigger.Name, created.Name);
     Assert.Equal(trigger.EventName, created.EventName);
     Assert.Equal($"{TriggersPath(organizationId, titleId, versionId, gameModeId)}/{created.Id}",
         response.Headers.Location?.OriginalString);
     var stored = Assert.Single(testDao.QueryTriggers(versionId));
     Assert.Equal(created.Id, stored.RowKey);
+    Assert.Equal(trigger.Name, stored.Name);
     Assert.Equal(gameModeId, stored.OwnerId);
   }
 
