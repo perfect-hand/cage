@@ -11,9 +11,11 @@
     } @else if (loadFailed()) {
       <p class="field-error" role="alert">Could not load game modes.</p>
     } @else {
-      <label for="game-mode-search">Search game modes</label>
-      <input id="game-mode-search" class="text-input" type="search" [value]="searchTerm()"
-        (input)="setSearchTerm($event)" autocomplete="off" aria-controls="game-mode-table" />
+      <label class="search-field" for="game-mode-search">
+        <mat-icon aria-hidden="true" matTooltip="Search game modes">search</mat-icon>
+        <input id="game-mode-search" class="text-input" type="search" aria-label="Search game modes" [value]="searchTerm()"
+          (input)="setSearchTerm($event)" autocomplete="off" aria-controls="game-mode-table" />
+      </label>
       <table id="game-mode-table" class="data-table">
         <thead><tr><th scope="col">Name</th><th scope="col">Actions</th></tr></thead>
         <tbody>

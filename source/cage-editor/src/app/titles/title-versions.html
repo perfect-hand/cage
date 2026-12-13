@@ -10,16 +10,19 @@
         <span>Loading title versions...</span>
       </div>
     } @else {
-      <label for="version-search">Search versions</label>
-      <input
-        id="version-search"
-        class="text-input"
-        type="search"
-        [value]="searchTerm()"
-        (input)="setSearchTerm($event)"
-        autocomplete="off"
-        aria-controls="title-version-table"
-      />
+      <label class="search-field" for="version-search">
+        <mat-icon aria-hidden="true" matTooltip="Search versions">search</mat-icon>
+        <input
+          id="version-search"
+          class="text-input"
+          type="search"
+          aria-label="Search versions"
+          [value]="searchTerm()"
+          (input)="setSearchTerm($event)"
+          autocomplete="off"
+          aria-controls="title-version-table"
+        />
+      </label>
       <table id="title-version-table" class="title-version-table">
         <thead>
           <tr>

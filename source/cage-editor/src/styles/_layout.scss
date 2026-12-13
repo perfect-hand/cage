@@ -149,3 +149,10 @@
         outline-offset: 2px;
     }
 }
+
+.search-field {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-sm);
+    margin-bottom: var(--app-space-md);
+}

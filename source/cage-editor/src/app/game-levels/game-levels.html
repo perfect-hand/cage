@@ -11,9 +11,11 @@
     } @else if (loadFailed()) {
       <p class="field-error" role="alert">Could not load game levels.</p>
     } @else {
-      <label for="game-level-search">Search game levels</label>
-      <input id="game-level-search" class="text-input" type="search" [value]="searchTerm()"
-        (input)="setSearchTerm($event)" autocomplete="off" aria-controls="game-level-table" />
+      <label class="search-field" for="game-level-search">
+        <mat-icon aria-hidden="true" matTooltip="Search game levels">search</mat-icon>
+        <input id="game-level-search" class="text-input" type="search" aria-label="Search game levels" [value]="searchTerm()"
+          (input)="setSearchTerm($event)" autocomplete="off" aria-controls="game-level-table" />
+      </label>
       <table id="game-level-table" class="data-table">
         <thead><tr><th scope="col">Name</th><th scope="col">Player count</th><th scope="col">Actions</th></tr></thead>
         <tbody>
