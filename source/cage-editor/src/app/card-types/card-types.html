@@ -12,16 +12,19 @@
     } @else if (notFound()) {
       <p class="field-error" role="alert">Title version not found.</p>
     } @else {
-      <label for="card-type-search">Search card types</label>
-      <input
-        id="card-type-search"
-        class="text-input"
-        type="search"
-        [value]="searchTerm()"
-        (input)="setSearchTerm($event)"
-        autocomplete="off"
-        aria-controls="card-type-table"
-      />
+      <label class="search-field" for="card-type-search">
+        <mat-icon aria-hidden="true" matTooltip="Search card types">search</mat-icon>
+        <input
+          id="card-type-search"
+          class="text-input"
+          type="search"
+          aria-label="Search card types"
+          [value]="searchTerm()"
+          (input)="setSearchTerm($event)"
+          autocomplete="off"
+          aria-controls="card-type-table"
+        />
+      </label>
       <table id="card-type-table" class="card-type-table">
         <thead>
           <tr>

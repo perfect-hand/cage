@@ -42,15 +42,18 @@
           @if (!isReadOnly() && cards().length >= maximumCards) {
             <p>Maximum of {{ maximumCards }} cards reached.</p>
           }
-          <label for="card-search">Search cards</label>
-          <input
-            id="card-search"
-            class="text-input"
-            type="search"
-            [value]="searchTerm()"
-            (input)="setSearchTerm($event)"
-            autocomplete="off"
-          />
+          <label class="search-field" for="card-search">
+            <mat-icon aria-hidden="true" matTooltip="Search cards">search</mat-icon>
+            <input
+              id="card-search"
+              class="text-input"
+              type="search"
+              aria-label="Search cards"
+              [value]="searchTerm()"
+              (input)="setSearchTerm($event)"
+              autocomplete="off"
+            />
+          </label>
           <div class="card-tree">
             @for (cardType of filteredCardTypes(); track cardType.id) {
               <details open>

@@ -12,16 +12,19 @@
     } @else if (notFound()) {
       <p class="field-error" role="alert">Title version not found.</p>
     } @else {
-      <label for="deck-list-search">Search deck lists</label>
-      <input
-        id="deck-list-search"
-        class="text-input"
-        type="search"
-        [value]="searchTerm()"
-        (input)="setSearchTerm($event)"
-        autocomplete="off"
-        aria-controls="deck-list-table"
-      />
+      <label class="search-field" for="deck-list-search">
+        <mat-icon aria-hidden="true" matTooltip="Search deck lists">search</mat-icon>
+        <input
+          id="deck-list-search"
+          class="text-input"
+          type="search"
+          aria-label="Search deck lists"
+          [value]="searchTerm()"
+          (input)="setSearchTerm($event)"
+          autocomplete="off"
+          aria-controls="deck-list-table"
+        />
+      </label>
       <table id="deck-list-table" class="deck-list-table">
         <thead>
           <tr>
