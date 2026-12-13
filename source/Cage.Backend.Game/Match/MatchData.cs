@@ -89,6 +89,7 @@ public class MatchData
       player.Tags.Add("Player");
       player.Attributes["PlayerIndex"] = new TypedValue(configuration.Players[i].PlayerIndex);
       player.Attributes["Deck"] = new TypedValue(entityManager.CreateEntitiesFromBlueprintIds(playerDecks[i]).ToList());
+      player.Attributes["Hand"] = new TypedValue(new List<Entity>());
     }
 
     var triggers = (await ReadVersioned("Triggers", versions)).Values
