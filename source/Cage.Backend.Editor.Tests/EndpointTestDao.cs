@@ -172,7 +172,7 @@ public class EndpointTestDao
       {
         PartitionKey = versionId,
         RowKey = trigger.Id,
-        Name = trigger.EventName,
+        Name = trigger.Name ?? trigger.EventName,
         OwnerType = ownerType,
         OwnerId = ownerId,
         DefinitionJson = JsonSerializer.Serialize(trigger)

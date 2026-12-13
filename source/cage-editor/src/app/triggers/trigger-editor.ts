@@ -27,6 +27,7 @@ export class TriggerEditor implements OnChanges {
   @Output() readonly saveTrigger = new EventEmitter<number>();
   @Output() readonly deleteTrigger = new EventEmitter<number>();
   selectedTriggerIndex: number | null = null;
+  searchTerm = '';
   readonly eventOptions = gameEventOptions;
   readonly comparisonOptions = comparisonOperatorOptions;
 
@@ -40,7 +41,12 @@ export class TriggerEditor implements OnChanges {
 
   addTrigger(): void {
     this.selectedTriggerIndex = this.triggers.length;
-    this.emit([...this.triggers, { eventName: newDefaultEventName(), conditions: [], actions: [] }]);
+    this.emit([...this.triggers, { name: 'New trigger', eventName: newDefaultEventName(), conditions: [], actions: [] }]);
+  }
+  filteredTriggers(): { trigger: TriggerDto; index: number }[] {
+    const searchTerm = this.searchTerm.trim().toLowerCase();
+    return this.triggers.map((trigger, index) => ({ trigger, index }))
+      .filter(({ trigger }) => trigger.name.toLowerCase().includes(searchTerm));
   }
   selectTrigger(index: number): void { this.selectedTriggerIndex = index; }
   selectedTrigger(): TriggerDto | undefined {

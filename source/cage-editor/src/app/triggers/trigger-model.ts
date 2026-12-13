@@ -19,6 +19,7 @@ export interface ExpressionConditionDto {
 
 export interface TriggerDto {
   id?: string;
+  name: string;
   eventName: string;
   conditions: ExpressionConditionDto[];
   actions: MutationDto[];

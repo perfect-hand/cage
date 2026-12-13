@@ -22,12 +22,5 @@
     @if (errorMessage()) {
       <p class="field-error" role="alert">{{ errorMessage() }}</p>
     }
-    @if (!isReadOnly()) {
-      <div class="form-actions">
-        <button mat-button type="submit" [disabled]="disabled() || isSubmitting() || !cardTypes().length">
-          {{ isSubmitting() ? 'Saving...' : 'Save card' }}
-        </button>
-      </div>
-    }
   </form>
 }
