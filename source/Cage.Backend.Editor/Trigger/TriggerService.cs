@@ -8,6 +8,7 @@ namespace Cage.Backend.Editor.Trigger;
 
 public class TriggerService : VersionedTitleEntityService<TriggerEntity>
 {
+  public const int MaximumTriggerNameLength = 50;
   public const int MaximumTriggerJsonPropertySize = 60 * 1024;
   private readonly TitleVersionDao titleVersionDao = new();
   private readonly TriggerDao triggerDao;
@@ -122,6 +123,8 @@ public class TriggerService : VersionedTitleEntityService<TriggerEntity>
 
   private static void ValidateTrigger(TriggerDto trigger)
   {
+    if (trigger?.Name is { } name && (string.IsNullOrWhiteSpace(name) || name.Length > MaximumTriggerNameLength))
+      throw new ArgumentException($"Trigger names must be non-empty and cannot exceed {MaximumTriggerNameLength} characters.", nameof(trigger));
     if (trigger is null || !typeof(GameEvent).Assembly.GetTypes().Any(type => !type.IsAbstract &&
         typeof(GameEvent).IsAssignableFrom(type) && type.Name == trigger.EventName) ||
         trigger.Conditions is null || trigger.Actions is null ||

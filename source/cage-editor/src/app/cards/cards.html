@@ -88,6 +88,16 @@
                 <button
                   mat-icon-button
                   type="button"
+                  (click)="editor.updateCard()"
+                  [disabled]="isDeleting() || editor.isSubmitting() || editor.isLoading() || editor.notFound() || !editor.cardTypes().length"
+                  [attr.aria-label]="'Save card ' + card.name"
+                  [matTooltip]="'Save card ' + card.name"
+                >
+                  <mat-icon aria-hidden="true">save</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
                   (click)="deleteCard(card.id, card.name)"
                   [disabled]="isDeleting() || editor.isSubmitting()"
                   [attr.aria-label]="'Delete card ' + card.name"

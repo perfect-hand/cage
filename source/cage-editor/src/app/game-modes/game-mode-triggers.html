@@ -1,6 +1,10 @@
 <main class="content-panel">
   <section class="content-section">
-    <div class="section-header"><h2>Triggers@if (gameMode(); as mode) { for {{ mode.name }} }</h2></div>
+    <div class="section-header section-header-actions">
+      <h2>Triggers@if (gameMode(); as mode) { for {{ mode.name }} }</h2>
+      <button mat-button type="button"
+        [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-modes']">Back to game modes</button>
+    </div>
     @if (isLoading()) {
       <div class="loading-state" aria-live="polite">
         <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
@@ -22,10 +26,6 @@
       @if (saved()) {
         <p role="status">Trigger saved.</p>
       }
-      <div class="form-actions">
-        <button mat-button type="button"
-          [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'game-modes']">Back to game modes</button>
-      </div>
     }
   </section>
 </main>

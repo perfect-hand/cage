@@ -8,7 +8,6 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { firstValueFrom } from 'rxjs';
 import { AttributeDto } from '../attributes/attributes-model';
@@ -38,7 +37,7 @@ interface CardFormModel {
 
 @Component({
   selector: 'edit-card',
-  imports: [EntityValuesEditorComponent, MatButtonModule, MatProgressSpinnerModule],
+  imports: [EntityValuesEditorComponent, MatProgressSpinnerModule],
   templateUrl: './edit-card.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './card-form.scss',
