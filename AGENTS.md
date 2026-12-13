@@ -9,6 +9,8 @@ will be lifted once a test strategy has been established.
 
 ## Angular conventions
 
+Use dedicated HTML template files for Angular components rather than inline templates.
+
 In `cage-editor`, prefer `@Service()` over `@Injectable()` for services (the default in our Angular
 version).
 
