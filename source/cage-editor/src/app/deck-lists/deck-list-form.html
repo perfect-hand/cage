@@ -97,13 +97,23 @@
 
         @if (!isReadOnly() && availableCards().length) {
           <div class="add-card">
-            <label for="add-card">Add card</label>
+            <button
+              mat-icon-button
+              type="button"
+              (click)="cardInput.focus()"
+              [disabled]="cards().length >= maximumCardsPerDeckList"
+              aria-label="Add card"
+              matTooltip="Add card"
+            >
+              <mat-icon aria-hidden="true">add</mat-icon>
+            </button>
             <input
               #cardInput
               id="add-card"
               class="text-input"
               type="text"
               autocomplete="off"
+              aria-label="Add card"
               [matAutocomplete]="cardAutocomplete"
               [disabled]="cards().length >= maximumCardsPerDeckList"
               (input)="cardQuery.set(cardInput.value)"

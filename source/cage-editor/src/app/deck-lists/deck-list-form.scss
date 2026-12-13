@@ -48,9 +48,3 @@ form h3 {
   align-items: center;
   gap: var(--app-space-sm);
 }
-
-@media (max-width: 640px) {
-  .add-card {
-    grid-template-columns: 1fr;
-  }
-}
