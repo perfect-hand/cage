@@ -25,10 +25,17 @@ static async Task<IResult> GetInfo(InfoService infoService)
   return TypedResults.Ok(info);
 }
 
-static async Task<IResult> CreateMatch(MatchService matchService)
+static async Task<IResult> CreateMatch(MatchService matchService, MatchConfiguration configuration)
 {
-  var match = await matchService.CreateMatch();
-  return TypedResults.Created($"/matches/{match.Id}", match);
+  try
+  {
+    var match = await matchService.CreateMatch(configuration);
+    return TypedResults.Created($"/matches/{match.Id}", match);
+  }
+  catch (ArgumentException)
+  {
+    return TypedResults.BadRequest();
+  }
 }
 
 app.Run();

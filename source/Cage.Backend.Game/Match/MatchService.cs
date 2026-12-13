@@ -5,8 +5,9 @@ using Azure.Storage.Blobs;
 
 public class MatchService(ILogger<MatchService> logger)
 {
-  public async Task<MatchDto> CreateMatch()
+  public async Task<MatchDto> CreateMatch(MatchConfiguration configuration)
   {
+    var simulation = await new MatchData().Initialize(configuration);
     var match = new MatchDto
     {
       Id = Guid.NewGuid().ToString()
@@ -27,7 +28,7 @@ public class MatchService(ILogger<MatchService> logger)
     var containerName = "matches-" + match.Id;
     var containerClient = await blobServiceClient.CreateBlobContainerAsync(containerName);
     var blobClient = containerClient.Value.GetBlobClient("match.json");
-    await blobClient.UploadAsync(BinaryData.FromObjectAsJson(match), true);
+    await blobClient.UploadAsync(BinaryData.FromObjectAsJson(new { match.Id, Configuration = configuration, Match = simulation }), true);
 
     logger.LogInformation("Match {} created.", match.Id);
     return match;
