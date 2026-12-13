@@ -49,67 +49,73 @@
           <p class="field-error" role="alert">Enter a deck list name of at most 50 characters.</p>
         }
 
-        <h3>Cards</h3>
+        <h3>Cards ({{ totalCardCount() }})</h3>
         @if (cards().length) {
           <div class="deck-list-form-cards">
-            @for (card of cards(); track card.cardId) {
-              <div class="deck-list-form-card">
-                <div>
-                  <strong>{{ cardName(card.cardId) }}</strong>
-                  @if (cardSetName(card.cardId); as cardSetName) {
-                    <span class="card-set-name">{{ cardSetName }}</span>
-                  }
-                </div>
-                <label [for]="'count-' + card.cardId">Count</label>
-                <input
-                  [id]="'count-' + card.cardId"
-                  class="text-input count-input"
-                  type="number"
-                  min="1"
-                  max="2147483647"
-                  step="1"
-                  required
-                  [value]="card.count"
-                  (input)="setCardCount(card.cardId, $event)"
-                  [disabled]="isReadOnly()"
-                />
-                <button
-                  mat-button
-                  type="button"
-                  (click)="removeCard(card.cardId)"
-                  [disabled]="isReadOnly()"
-                >
-                  Remove
-                </button>
-              </div>
+            @for (group of cardGroups(); track group.id) {
+              <section>
+                <h4>{{ group.name }} ({{ group.count }})</h4>
+                @for (card of group.cards; track card.cardId) {
+                  <div class="deck-list-form-card">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      (click)="removeCard(card.cardId)"
+                      [disabled]="isReadOnly()"
+                      [attr.aria-label]="'Remove ' + card.name"
+                      [matTooltip]="'Remove ' + card.name"
+                    >
+                      <mat-icon aria-hidden="true">delete</mat-icon>
+                    </button>
+                    <input
+                      [id]="'count-' + card.cardId"
+                      class="text-input count-input"
+                      type="number"
+                      min="1"
+                      [max]="maximumDeckListCardCount"
+                      step="1"
+                      required
+                      [attr.aria-label]="'Count for ' + card.name"
+                      [value]="card.count"
+                      (input)="setCardCount(card.cardId, $event)"
+                      [disabled]="isReadOnly()"
+                    />
+                    <div>
+                      <strong>{{ card.name }}</strong>
+                      @if (card.cardSetName) {
+                        <span class="card-set-name">{{ card.cardSetName }}</span>
+                      }
+                    </div>
+                  </div>
+                }
+              </section>
             }
           </div>
         } @else {
           <p>No cards added.</p>
         }
 
-        @if (!isReadOnly() && availableCardOptions().length) {
+        @if (!isReadOnly() && availableCards().length) {
           <div class="add-card">
-            <label for="add-card-select">Add card</label>
-            <select
-              id="add-card-select"
+            <label for="add-card">Add card</label>
+            <input
+              #cardInput
+              id="add-card"
               class="text-input"
-              [value]="selectedCardId()"
-              (change)="selectCard($event)"
+              type="text"
+              autocomplete="off"
+              [matAutocomplete]="cardAutocomplete"
+              [disabled]="cards().length >= maximumCardsPerDeckList"
+              (input)="cardQuery.set(cardInput.value)"
+            />
+            <mat-autocomplete
+              #cardAutocomplete="matAutocomplete"
+              (optionSelected)="addCard($event, cardInput)"
             >
-              <option value="">Select a card</option>
               @for (card of availableCardOptions(); track card.id) {
-                <option [value]="card.id">{{ card.name }} ({{ card.cardSetName }})</option>
+                <mat-option [value]="card.id">{{ card.name }} ({{ card.cardSetName }})</mat-option>
               }
-            </select>
-            <button
-              mat-button
-              type="button"
-              (click)="addCard()"
-              [disabled]="!selectedCardId() || cards().length >= maximumCardsPerDeckList"
-            >
-              Add card
-            </button>
+            </mat-autocomplete>
           </div>
         } @else if (!isReadOnly() && !availableCards().length) {
           <p>There are no cards available in this title version.</p>
