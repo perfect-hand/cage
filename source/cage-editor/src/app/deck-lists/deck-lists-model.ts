@@ -19,4 +19,6 @@ export interface DeckListCardOptionDto {
   id: string;
   name: string;
   cardSetName: string;
+  cardTypeId: string;
+  cardTypeName: string;
 }

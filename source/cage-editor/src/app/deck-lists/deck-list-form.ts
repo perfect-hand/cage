@@ -9,8 +9,14 @@ import {
   signal,
 } from '@angular/core';
 import { form, FormField, maxLength, pattern, required } from '@angular/forms/signals';
+import {
+  MatAutocompleteModule,
+  MatAutocompleteSelectedEvent,
+} from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { TitleVersionsService } from '../titles/title-versions-service';
@@ -30,7 +36,15 @@ import {
 
 @Component({
   selector: 'deck-list-form',
-  imports: [FormField, MatButtonModule, MatProgressSpinnerModule, RouterLink],
+  imports: [
+    FormField,
+    MatAutocompleteModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    MatTooltipModule,
+    RouterLink,
+  ],
   templateUrl: './deck-list-form.html',
   styleUrl: './deck-list-form.scss',
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -55,7 +69,7 @@ export class DeckListForm implements OnInit {
   readonly saveError = signal('');
   readonly availableCards = signal<DeckListCardOptionDto[]>([]);
   readonly cards = signal<DeckListCardDto[]>([]);
-  readonly selectedCardId = signal('');
+  readonly cardQuery = signal('');
   readonly model = signal({ name: '' });
   readonly deckListForm = form(this.model, (path) => {
     required(path.name, { message: 'Enter a deck list name.' });
@@ -64,8 +78,53 @@ export class DeckListForm implements OnInit {
   });
   readonly availableCardOptions = computed(() => {
     const selectedIds = new Set(this.cards().map((card) => card.cardId));
-    return this.availableCards().filter((card) => !selectedIds.has(card.id));
+    const query = this.cardQuery().trim().toLowerCase();
+    return this.availableCards()
+      .filter(
+        (card) =>
+          !selectedIds.has(card.id) &&
+          `${card.name} ${card.cardSetName}`.toLowerCase().includes(query),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name) || a.cardSetName.localeCompare(b.cardSetName));
   });
+  readonly cardGroups = computed(() => {
+    const options = new Map(this.availableCards().map((card) => [card.id, card]));
+    const groups = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        count: number;
+        cards: (DeckListCardDto & { name: string; cardSetName: string })[];
+      }
+    >();
+    for (const card of this.cards()) {
+      const option = options.get(card.cardId);
+      const id = option ? `type:${option.cardTypeId}` : 'unavailable';
+      let group = groups.get(id);
+      if (!group) {
+        group = { id, name: option?.cardTypeName ?? 'Unavailable cards', count: 0, cards: [] };
+        groups.set(id, group);
+      }
+      group.count += card.count;
+      group.cards.push({
+        ...card,
+        name: option?.name ?? 'Unavailable card',
+        cardSetName: option?.cardSetName ?? '',
+      });
+    }
+    return [...groups.values()]
+      .map((group) => ({
+        ...group,
+        cards: group.cards.sort(
+          (a, b) => a.name.localeCompare(b.name) || a.cardSetName.localeCompare(b.cardSetName),
+        ),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+  readonly totalCardCount = computed(() =>
+    this.cards().reduce((total, card) => total + card.count, 0),
+  );
   readonly hasInvalidCounts = computed(() =>
     this.cards().some(
       (card) =>
@@ -84,20 +143,10 @@ export class DeckListForm implements OnInit {
     void this.loadForm();
   }
 
-  cardName(cardId: string): string {
-    return this.availableCards().find((card) => card.id === cardId)?.name ?? 'Unavailable card';
-  }
-
-  cardSetName(cardId: string): string {
-    return this.availableCards().find((card) => card.id === cardId)?.cardSetName ?? '';
-  }
-
-  selectCard(event: Event): void {
-    this.selectedCardId.set((event.target as HTMLSelectElement).value);
-  }
-
-  addCard(): void {
-    const cardId = this.selectedCardId();
+  addCard(event: MatAutocompleteSelectedEvent, field: HTMLInputElement): void {
+    const cardId = event.option.value as string;
+    field.value = '';
+    this.cardQuery.set('');
     if (
       !cardId ||
       this.isReadOnly() ||
@@ -109,7 +158,6 @@ export class DeckListForm implements OnInit {
     }
 
     this.cards.update((cards) => [...cards, { cardId, count: 1 }]);
-    this.selectedCardId.set('');
   }
 
   setCardCount(cardId: string, event: Event): void {

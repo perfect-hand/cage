@@ -20,11 +20,16 @@ form h3 {
 
 .deck-list-form-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content minmax(5rem, 8rem) max-content;
+  grid-template-columns: max-content minmax(5rem, 8rem) minmax(0, 1fr);
   align-items: center;
   gap: var(--app-space-sm);
   padding-bottom: var(--app-space-sm);
   border-bottom: 1px solid var(--app-outline-subtle);
+}
+
+.deck-list-form-cards h4 {
+  margin: var(--app-space-sm) 0;
+  font: var(--mat-sys-title-small);
 }
 
 .card-set-name {
@@ -39,25 +44,12 @@ form h3 {
 
 .add-card {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
   gap: var(--app-space-sm);
 }
 
 @media (max-width: 640px) {
-  .deck-list-form-card {
-    grid-template-columns: minmax(0, 1fr) max-content;
-  }
-
-  .deck-list-form-card .count-input {
-    grid-column: 1;
-  }
-
-  .deck-list-form-card button {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
   .add-card {
     grid-template-columns: 1fr;
   }

@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CardSetsService } from '../card-sets/card-sets-service';
+import { CardTypesService } from '../card-types/card-types-service';
 import { CardsService } from '../cards/cards-service';
 import { DeckListCardOptionDto, DeckListDto } from './deck-lists-model';
 
@@ -13,6 +14,7 @@ export const maximumDeckListCardCount = 2147483647;
 export class DeckListsService {
   private readonly http = inject(HttpClient);
   private readonly cardSetsService = inject(CardSetsService);
+  private readonly cardTypesService = inject(CardTypesService);
   private readonly cardsService = inject(CardsService);
   private readonly deckListsByVersion = signal<Record<string, DeckListDto[]>>({});
   private readonly pendingRequests = new Map<string, Promise<DeckListDto[]>>();
@@ -74,7 +76,11 @@ export class DeckListsService {
     titleId: string,
     versionId: string,
   ): Promise<DeckListCardOptionDto[]> {
-    const cardSets = await this.cardSetsService.loadCardSets(organizationId, titleId, versionId);
+    const [cardSets, cardTypes] = await Promise.all([
+      this.cardSetsService.loadCardSets(organizationId, titleId, versionId),
+      this.cardTypesService.loadCardTypes(organizationId, titleId, versionId),
+    ]);
+    const cardTypeNames = new Map(cardTypes.map((cardType) => [cardType.id, cardType.name]));
     const cardsBySet = await Promise.all(
       cardSets.map(async (cardSet) => ({
         cardSet,
@@ -86,6 +92,8 @@ export class DeckListsService {
         id: card.id,
         name: card.name,
         cardSetName: cardSet.name,
+        cardTypeId: card.cardTypeId,
+        cardTypeName: cardTypeNames.get(card.cardTypeId) ?? 'Unavailable card type',
       })),
     );
   }
