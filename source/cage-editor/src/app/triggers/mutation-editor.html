@@ -3,7 +3,7 @@
   <label>Action type
     <select class="text-input" [value]="mutation.$type" [disabled]="readOnly" (change)="setType($any($event.target).value)">
       @for (option of mutationOptions; track option.value) {
-        <option [value]="option.value">{{ option.label }}</option>
+        <option [value]="option.value" [selected]="option.value === mutation.$type">{{ option.label }}</option>
       }
     </select>
   </label>
