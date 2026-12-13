@@ -73,6 +73,23 @@
                     titleId,
                     'versions',
                     versionId,
+                  ]"
+                  routerLinkActive="feature-button-active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  ariaCurrentWhenActive="page"
+                >
+                  <mat-icon aria-hidden="true">info</mat-icon>
+                  Overview
+                </a>
+                <a
+                  mat-button
+                  [routerLink]="[
+                    '/organizations',
+                    organizationId,
+                    'titles',
+                    titleId,
+                    'versions',
+                    versionId,
                     'game-modes',
                   ]"
                   routerLinkActive="feature-button-active"
@@ -97,23 +114,6 @@
                 >
                   <mat-icon aria-hidden="true">layers</mat-icon>
                   Game Levels
-                </a>
-                <a
-                  mat-button
-                  [routerLink]="[
-                    '/organizations',
-                    organizationId,
-                    'titles',
-                    titleId,
-                    'versions',
-                    versionId,
-                  ]"
-                  routerLinkActive="feature-button-active"
-                  [routerLinkActiveOptions]="{ exact: true }"
-                  ariaCurrentWhenActive="page"
-                >
-                  <mat-icon aria-hidden="true">info</mat-icon>
-                  Overview
                 </a>
                 <a
                   mat-button
