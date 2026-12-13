@@ -46,7 +46,7 @@ export interface TriggerPartDialogData {
       }
     </mat-dialog-content>
     <mat-dialog-actions>
-      <button mat-button type="button" mat-dialog-close>Cancel</button>
+      <button mat-button type="button" (click)="cancel()">Cancel</button>
       <button mat-button type="button" (click)="apply()">Apply</button>
     </mat-dialog-actions>
   `,
@@ -60,5 +60,6 @@ export class TriggerPartDialog {
   expression(): ExpressionDto { return this.value as ExpressionDto; }
   mutation(): MutationDto { return this.value as MutationDto; }
   options() { return this.data.kind === 'operator' ? comparisonOperatorOptions : mutationOptions; }
+  cancel(): void { this.dialogRef.close(); }
   apply(): void { this.dialogRef.close(this.value); }
 }
