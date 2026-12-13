@@ -40,8 +40,8 @@ public class EndpointTestDao
     var card1 = Guid.NewGuid().ToString();
     var card2 = Guid.NewGuid().ToString();
     var cardType = Guid.NewGuid().ToString();
-    configuration.Players.Add(new MatchPlayerConfiguration { PlayerIndex = 2, TeamIndex = 0, PlayerId = "human", PlayerType = PlayerType.Human, DeckId = deck1 });
-    configuration.Players.Add(new MatchPlayerConfiguration { PlayerIndex = 5, TeamIndex = 1, PlayerId = "ai", PlayerType = PlayerType.AI, DeckId = deck2 });
+    configuration.Players.Add(new MatchPlayerConfiguration { PlayerIndex = 2, TeamIndex = 0, PlayerId = "human", PlayerType = MatchPlayerType.Human, DeckId = deck1 });
+    configuration.Players.Add(new MatchPlayerConfiguration { PlayerIndex = 5, TeamIndex = 1, PlayerId = "ai", PlayerType = MatchPlayerType.AI, DeckId = deck2 });
 
     await Add("Titles", configuration.OrganizationId, configuration.TitleId);
     await Add("TitleVersions", configuration.TitleId, parent);

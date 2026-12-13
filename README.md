@@ -1,28 +1,6 @@
 # cage
 Backend, editor frontend and libraries of the CArd Game Engine (CAGE).
 
-## Starting a match
-
-`POST /matches` accepts a JSON configuration, for example:
-
-```json
-{
-  "organizationId": "organization-id",
-  "titleId": "title-id",
-  "titleVersionId": "version-id",
-  "gameModeId": "mode-id",
-  "gameLevelId": "level-id",
-  "players": [
-    { "playerIndex": 0, "teamIndex": 0, "playerId": "player-id", "playerType": "Human", "deckId": "deck-id" }
-  ]
-}
-```
-
-`playerType` is `Human` or `AI`. The game backend reads the editor's table storage using
-`CAGE_TABLE_STORAGE_URI` or `CAGE_TABLE_STORAGE_CONNECTION_STRING` and writes the initialized
-match to blob storage using `CAGE_BLOB_STORAGE_URI` or `CAGE_BLOB_STORAGE_CONNECTION_STRING`.
-Both default to local development storage when unset.
-
 ## Development Environment Setup
 
 ### Install Tools
