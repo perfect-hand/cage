@@ -9,6 +9,14 @@ public class EntityBlueprintRegistry
 
   public IReadOnlyDictionary<string, EntityBlueprint> Blueprints => blueprints;
 
+  public EntityBlueprintRegistry() { }
+
+  [System.Text.Json.Serialization.JsonConstructor]
+  public EntityBlueprintRegistry(IReadOnlyDictionary<string, EntityBlueprint> blueprints)
+  {
+    foreach (var blueprint in blueprints) this.blueprints.Add(blueprint.Key, blueprint.Value);
+  }
+
   public void Register(EntityBlueprint blueprint)
   {
     blueprints[blueprint.Id] = blueprint;

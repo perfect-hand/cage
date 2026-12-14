@@ -29,6 +29,12 @@ Add tooltips to all icons without accompanying text.
 
 ## C# conventions
 
+Exception messages should reference specific entity types and IDs whenever possible.
+
+Cache `TableClient` instances where possible.
+
+Prefer specific entity types over `TableEntity` where possible.
+
 Do not use the "Base" suffix for base class names (e.g. EndpointTest, not EndpointTestBase), as per Microsoft's [Framework Design Guidelines](https://learn.microsoft.com/en-us/dotnet/standard/design-guidelines/).
 
 In tests, use service constants for configured data limits instead of repeating their numeric values.

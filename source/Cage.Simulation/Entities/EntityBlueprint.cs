@@ -1,4 +1,5 @@
 using Cage.Simulation.Types;
+using System.Text.Json.Serialization;
 
 namespace Cage.Simulation.Entities;
 
@@ -7,9 +8,12 @@ namespace Cage.Simulation.Entities;
 /// </summary>
 public class EntityBlueprint
 {
+  [JsonInclude]
   public string Id { get; private set; }
   public string? ParentId { get; set; }
+  [JsonInclude]
   public Dictionary<string, TypedValue> Attributes { get; private set; } = new();
+  [JsonInclude]
   public List<string> Tags { get; private set; } = new();
 
   /// <summary>
