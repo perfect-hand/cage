@@ -32,9 +32,9 @@ static async Task<IResult> CreateMatch(MatchService matchService, MatchConfigura
     var match = await matchService.CreateMatch(configuration);
     return TypedResults.Created($"/matches/{match.Id}", match);
   }
-  catch (ArgumentException)
+  catch (ArgumentException exception)
   {
-    return TypedResults.BadRequest();
+    return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, detail: exception.Message);
   }
 }
 
