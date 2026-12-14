@@ -1,5 +1,6 @@
 using System.Linq;
 using Cage.Simulation.Entities;
+using System.Text.Json.Serialization;
 
 namespace Cage.Simulation;
 
@@ -13,6 +14,7 @@ public class Match
   {
   }
 
+  [JsonConstructor]
   public Match(EntityManager entityManager)
   {
     this.entityManager = entityManager;

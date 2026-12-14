@@ -1,4 +1,7 @@
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Cage.Simulation.Types;
 
 namespace Cage.Simulation.Entities;
 
@@ -21,6 +24,27 @@ public class EntityManager
   public EntityManager(EntityBlueprintRegistry blueprintRegistry)
   {
     this.blueprintRegistry = blueprintRegistry;
+  }
+
+  [JsonConstructor]
+  public EntityManager(IReadOnlyList<Entity> entities, EntityBlueprintRegistry blueprintRegistry)
+  {
+    this.blueprintRegistry = blueprintRegistry;
+    this.entities.AddRange(entities);
+    var byId = this.entities.ToDictionary(entity => entity.Id);
+    foreach (var entity in this.entities)
+    {
+      foreach (var attribute in entity.Attributes.ToArray())
+      {
+        Entity Resolve(Entity reference) => byId.TryGetValue(reference.Id, out var found)
+            ? found : throw new JsonException($"Entity '{reference.Id}' does not exist.");
+        if (attribute.Value.Type == CageType.Entity)
+          entity.Attributes[attribute.Key] = new TypedValue(Resolve(attribute.Value.AsEntity()));
+        else if (attribute.Value.Type == CageType.EntityList)
+          entity.Attributes[attribute.Key] = new TypedValue(attribute.Value.AsEntityList().Select(Resolve).ToList());
+      }
+    }
+    nextEntityId = this.entities.Count == 0 ? 1 : checked(this.entities.Max(entity => entity.Id) + 1);
   }
 
   /// <summary>

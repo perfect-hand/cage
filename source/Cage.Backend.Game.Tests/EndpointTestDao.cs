@@ -2,58 +2,73 @@ using System.Text.Json;
 using Azure.Data.Tables;
 using Azure.Storage.Blobs;
 using Cage.Simulation.Events;
+using Cage.Backend.Game.Match;
 
 namespace Cage.Backend.Game.Tests;
 
 public class EndpointTestDao
 {
-  private readonly TableServiceClient tables;
+  private readonly TableClient titles;
+  private readonly TableClient titleVersions;
+  private readonly TableClient gameModes;
+  private readonly TableClient gameLevels;
+  private readonly TableClient cardTypes;
+  private readonly TableClient cards;
+  private readonly TableClient deckLists;
+  private readonly TableClient triggers;
   private readonly BlobServiceClient blobs;
 
   public EndpointTestDao(string connectionString)
   {
-    tables = new TableServiceClient(connectionString);
+    var tables = new TableServiceClient(connectionString);
     blobs = new BlobServiceClient(connectionString);
     foreach (var name in new[] { "Titles", "TitleVersions", "DeckLists", "Cards", "CardTypes", "GameModes", "GameLevels", "Triggers" })
       tables.CreateTableIfNotExists(name);
+    titles = tables.GetTableClient("Titles");
+    titleVersions = tables.GetTableClient("TitleVersions");
+    gameModes = tables.GetTableClient("GameModes");
+    gameLevels = tables.GetTableClient("GameLevels");
+    cardTypes = tables.GetTableClient("CardTypes");
+    cards = tables.GetTableClient("Cards");
+    deckLists = tables.GetTableClient("DeckLists");
+    triggers = tables.GetTableClient("Triggers");
   }
 
-  public Task AddTitle(string organizationId, string titleId) =>
-      Add("Titles", organizationId, titleId);
+  public async Task AddTitle(string organizationId, string titleId) =>
+      await titles.AddEntityAsync(new TableEntity(organizationId, titleId));
 
-  public Task AddTitleVersion(string titleId, string versionId, string? parentId = null) =>
-      parentId is null
-          ? Add("TitleVersions", titleId, versionId)
-          : Add("TitleVersions", titleId, versionId, ("ParentVersionId", parentId));
+  public async Task AddTitleVersion(string titleId, string versionId, string? parentId = null)
+  {
+    var entity = new TableEntity(titleId, versionId);
+    if (parentId is not null) entity["ParentVersionId"] = parentId;
+    await titleVersions.AddEntityAsync(entity);
+  }
 
-  public Task AddGameMode(string versionId, string id) => Add("GameModes", versionId, id);
+  public async Task AddGameMode(string versionId, string id) => await gameModes.AddEntityAsync(new TableEntity(versionId, id));
 
-  public Task AddGameLevel(string versionId, string id) => Add("GameLevels", versionId, id);
+  public async Task AddGameLevel(string versionId, string id) => await gameLevels.AddEntityAsync(new TableEntity(versionId, id));
 
-  public Task AddCardType(string versionId, string id, params string[] tags) =>
-      Add("CardTypes", versionId, id, ("TagsJson", JsonSerializer.Serialize(tags)));
+  public async Task AddCardType(string versionId, string id, params string[] tags) =>
+      await cardTypes.AddEntityAsync(new TableEntity(versionId, id) { ["TagsJson"] = JsonSerializer.Serialize(tags) });
 
-  public Task AddCard(string versionId, string id, string cardTypeId, params string[] tags) =>
-      Add("Cards", versionId, id, ("CardTypeId", cardTypeId), ("TagsJson", JsonSerializer.Serialize(tags)));
+  public async Task AddCard(string versionId, string id, string cardTypeId, params string[] tags) =>
+      await cards.AddEntityAsync(new TableEntity(versionId, id) { ["CardTypeId"] = cardTypeId, ["TagsJson"] = JsonSerializer.Serialize(tags) });
 
-  public Task AddDeck(string versionId, string id, string cardId, int count) =>
-      Add("DeckLists", versionId, id, ("CardsJson", JsonSerializer.Serialize(new[] { new { CardId = cardId, Count = count } })));
+  public async Task AddDeck(string versionId, string id, string cardId, int count) =>
+      await deckLists.AddEntityAsync(new TableEntity(versionId, id) { ["CardsJson"] = JsonSerializer.Serialize(new[] { new { CardId = cardId, Count = count } }) });
 
-  public Task AddGameModeTrigger(string versionId, string gameModeId, Trigger trigger) =>
-      Add("Triggers", versionId, Guid.NewGuid().ToString(), ("OwnerType", "GameMode"),
-          ("OwnerId", gameModeId), ("DefinitionJson", JsonSerializer.Serialize(trigger)));
+  public async Task AddGameModeTrigger(string versionId, string gameModeId, Trigger trigger) =>
+      await triggers.AddEntityAsync(new TableEntity(versionId, Guid.NewGuid().ToString())
+      {
+        ["OwnerType"] = "GameMode",
+        ["OwnerId"] = gameModeId,
+        ["DefinitionJson"] = JsonSerializer.Serialize(trigger)
+      });
 
-  public async Task<JsonDocument> ReadMatch(string id)
+  public async Task<MatchDto> ReadMatch(string id)
   {
     var blob = blobs.GetBlobContainerClient("matches-" + id).GetBlobClient("match.json");
     var content = await blob.DownloadContentAsync();
-    return JsonDocument.Parse(content.Value.Content.ToString());
-  }
-
-  private async Task Add(string table, string partition, string row, params (string Key, object Value)[] properties)
-  {
-    var entity = new TableEntity(partition, row);
-    foreach (var (key, value) in properties) entity[key] = value;
-    await tables.GetTableClient(table).AddEntityAsync(entity);
+    return content.Value.Content.ToObjectFromJson<MatchDto>() ?? throw new JsonException("Invalid match.");
   }
 }

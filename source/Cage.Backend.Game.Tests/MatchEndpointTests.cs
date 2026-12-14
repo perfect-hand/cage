@@ -8,6 +8,7 @@ using Cage.Simulation.Functions;
 using Cage.Simulation.Mutations;
 using Cage.Simulation.Types;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc;
 using Testcontainers.Azurite;
 
 namespace Cage.Backend.Game.Tests;
@@ -65,20 +66,20 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     // THEN
     var match = await response.Content.ReadFromJsonAsync<MatchDto>();
     Assert.NotNull(match);
-    using var stored = await dao.ReadMatch(match.Id);
-    var players = Players(stored).OrderBy(player => player.GetProperty("Attributes").GetProperty("PlayerIndex").GetProperty("value").GetInt32()).ToList();
-    Assert.Equal(new[] { 2, 5 }, players.Select(player => player.GetProperty("Attributes").GetProperty("PlayerIndex").GetProperty("value").GetInt32()));
-    Assert.All(players, player => Assert.Empty(player.GetProperty("Attributes").GetProperty("Hand").GetProperty("value").EnumerateArray()));
-    var firstDeck = players[0].GetProperty("Attributes").GetProperty("Deck").GetProperty("value");
-    Assert.Equal(2, firstDeck.GetArrayLength());
-    Assert.All(firstDeck.EnumerateArray(), card =>
+    var stored = await dao.ReadMatch(match.Id);
+    var players = stored.Match.EntityManager.FindEntitiesByTag("Player").OrderBy(player => player.Attributes["PlayerIndex"].AsInt()).ToList();
+    Assert.Equal(new[] { 2, 5 }, players.Select(player => player.Attributes["PlayerIndex"].AsInt()));
+    Assert.All(players, player => Assert.Empty(player.Attributes["Hand"].AsEntityList()));
+    var firstDeck = players[0].Attributes["Deck"].AsEntityList();
+    Assert.Equal(2, firstDeck.Count);
+    Assert.All(firstDeck, card =>
     {
-      Assert.Contains(card.GetProperty("Tags").EnumerateArray(), tag => tag.GetString() == "Updated");
-      Assert.Contains(card.GetProperty("Tags").EnumerateArray(), tag => tag.GetString() == "Creature");
+      Assert.Contains("Updated", card.Tags);
+      Assert.Contains("Creature", card.Tags);
     });
-    var secondDeck = players[1].GetProperty("Attributes").GetProperty("Deck").GetProperty("value");
-    Assert.Single(secondDeck.EnumerateArray());
-    Assert.Contains(secondDeck[0].GetProperty("Tags").EnumerateArray(), tag => tag.GetString() == "Other");
+    var secondDeck = players[1].Attributes["Deck"].AsEntityList();
+    Assert.Single(secondDeck);
+    Assert.Contains("Other", secondDeck[0].Tags);
   }
 
   [Fact]
@@ -91,8 +92,8 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     // THEN
     var match = await response.Content.ReadFromJsonAsync<MatchDto>();
     Assert.NotNull(match);
-    using var stored = await dao.ReadMatch(match.Id);
-    Assert.All(Players(stored), player => Assert.Equal(10, player.GetProperty("Attributes").GetProperty("Health").GetProperty("value").GetInt32()));
+    var stored = await dao.ReadMatch(match.Id);
+    Assert.All(stored.Match.EntityManager.FindEntitiesByTag("Player"), player => Assert.Equal(10, player.Attributes["Health"].AsInt()));
   }
 
   [Fact]
@@ -105,10 +106,8 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     // THEN
     var match = await response.Content.ReadFromJsonAsync<MatchDto>();
     Assert.NotNull(match);
-    using var stored = await dao.ReadMatch(match.Id);
-    var saved = stored.RootElement.GetProperty("Configuration").Deserialize<MatchConfiguration>();
-    Assert.NotNull(saved);
-    Assert.Equal(JsonSerializer.Serialize(configuration), JsonSerializer.Serialize(saved));
+    var stored = await dao.ReadMatch(match.Id);
+    Assert.Equal(JsonSerializer.Serialize(configuration), JsonSerializer.Serialize(stored.Configuration));
   }
 
   [Fact]
@@ -119,11 +118,10 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     // WHEN
     var response = await httpClient.PostAsJsonAsync("/matches", configuration);
     // THEN
-    using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    Assert.Equal(configuration.TitleId, body.RootElement.GetProperty("configuration").GetProperty("titleId").GetString());
-    var entities = body.RootElement.GetProperty("match").GetProperty("entityManager").GetProperty("entities");
-    Assert.Equal(2, entities.EnumerateArray().Count(entity =>
-        entity.GetProperty("tags").EnumerateArray().Any(tag => tag.GetString() == "Player")));
+    var body = await response.Content.ReadFromJsonAsync<MatchDto>();
+    Assert.NotNull(body);
+    Assert.Equal(configuration.TitleId, body.Configuration.TitleId);
+    Assert.Equal(2, body.Match.EntityManager.FindEntitiesByTag("Player").Count);
   }
 
   [Fact]
@@ -160,9 +158,43 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
   }
 
-  private static List<JsonElement> Players(JsonDocument stored) =>
-      stored.RootElement.GetProperty("Match").GetProperty("EntityManager").GetProperty("Entities").EnumerateArray()
-          .Where(entity => entity.GetProperty("Tags").EnumerateArray().Any(tag => tag.GetString() == "Player")).ToList();
+  [Theory]
+  [InlineData("organization", "Organization ID is required.")]
+  [InlineData("title", "Title ID is required.")]
+  [InlineData("version", "Title version ID is required.")]
+  [InlineData("mode", "Game mode ID is required.")]
+  [InlineData("level", "Game level ID is required.")]
+  [InlineData("players", "At least one player is required.")]
+  [InlineData("nullPlayer", "Players cannot contain null entries.")]
+  [InlineData("player", "Player ID is required.")]
+  [InlineData("deck", "Deck ID is required.")]
+  [InlineData("type", "Player type is invalid.")]
+  [InlineData("index", "Player indices must be unique.")]
+  public async Task ReportsConfigurationValidationErrors(string field, string expectedDetail)
+  {
+    // GIVEN
+    var configuration = await AddMatchData();
+    switch (field)
+    {
+      case "organization": configuration.OrganizationId = ""; break;
+      case "title": configuration.TitleId = ""; break;
+      case "version": configuration.TitleVersionId = ""; break;
+      case "mode": configuration.GameModeId = ""; break;
+      case "level": configuration.GameLevelId = ""; break;
+      case "players": configuration.Players.Clear(); break;
+      case "nullPlayer": configuration.Players.Add(null!); break;
+      case "player": configuration.Players[0].PlayerId = ""; break;
+      case "deck": configuration.Players[0].DeckId = ""; break;
+      case "type": configuration.Players[0].PlayerType = (MatchPlayerType)42; break;
+      case "index": configuration.Players[1].PlayerIndex = configuration.Players[0].PlayerIndex; break;
+    }
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync("/matches", configuration);
+    // THEN
+    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+    Assert.Equal(expectedDetail, problem?.Detail);
+  }
 
   private async Task<MatchConfiguration> AddMatchData()
   {
