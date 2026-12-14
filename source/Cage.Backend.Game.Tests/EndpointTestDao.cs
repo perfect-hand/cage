@@ -58,6 +58,9 @@ public class EndpointTestDao
   public async Task AddCard(string versionId, string id, string cardTypeId, params string[] tags) =>
       await cards.AddEntityAsync(new CardEntity { PartitionKey = versionId, RowKey = id, CardTypeId = cardTypeId, TagsJson = JsonSerializer.Serialize(tags) });
 
+  public async Task DeleteCardType(string versionId, string id) =>
+      await cardTypes.DeleteEntityAsync(versionId, id);
+
   public async Task AddDeck(string versionId, string id, string cardId, int count) =>
       await deckLists.AddEntityAsync(new DeckListEntity { PartitionKey = versionId, RowKey = id, CardsJson = JsonSerializer.Serialize(new[] { new { CardId = cardId, Count = count } }) });
 

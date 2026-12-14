@@ -36,16 +36,23 @@ public class EntityManager
     {
       foreach (var attribute in entity.Attributes.ToArray())
       {
-        Entity Resolve(Entity reference) => byId.TryGetValue(reference.Id, out var found)
-            ? found : throw new JsonException($"Entity '{reference.Id}' does not exist.");
         if (attribute.Value.Type == CageType.Entity)
-          entity.Attributes[attribute.Key] = new TypedValue(Resolve(attribute.Value.AsEntity()));
+          entity.Attributes[attribute.Key] = new TypedValue(Resolve(attribute.Value.AsEntity(), byId));
         else if (attribute.Value.Type == CageType.EntityList)
-          entity.Attributes[attribute.Key] = new TypedValue(attribute.Value.AsEntityList().Select(Resolve).ToList());
+          entity.Attributes[attribute.Key] = new TypedValue(attribute.Value.AsEntityList().Select(reference => Resolve(reference, byId)).ToList());
       }
     }
-    nextEntityId = this.entities.Count == 0 ? 1 : checked(this.entities.Max(entity => entity.Id) + 1);
+    if (this.entities.Count > 0)
+    {
+      var maxId = this.entities.Max(entity => entity.Id);
+      if (maxId == int.MaxValue) throw new JsonException($"Entity ID '{maxId}' leaves no available ID for a new entity.");
+      nextEntityId = maxId + 1;
+    }
   }
+
+  private static Entity Resolve(Entity reference, Dictionary<int, Entity> entitiesById) =>
+      entitiesById.TryGetValue(reference.Id, out var entity)
+          ? entity : throw new JsonException($"Entity '{reference.Id}' does not exist.");
 
   /// <summary>
   /// Finds all entities that have the provided tag.

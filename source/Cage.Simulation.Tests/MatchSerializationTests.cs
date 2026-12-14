@@ -7,6 +7,14 @@ namespace Cage.Simulation.Tests;
 public class MatchSerializationTests
 {
   [Fact]
+  public void RejectsHighestEntityIdWhenRestoring()
+  {
+    var match = new Match(new EntityManager());
+    var json = JsonSerializer.Serialize(match).Replace("\"Entities\":[]", "\"Entities\":[{\"Id\":2147483647,\"Attributes\":{},\"Tags\":[]}]");
+    Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<Match>(json));
+  }
+
+  [Fact]
   public void RestoresEntityReferences()
   {
     var match = CreateMatch();

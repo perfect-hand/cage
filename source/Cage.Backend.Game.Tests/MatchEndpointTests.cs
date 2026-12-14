@@ -145,7 +145,60 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     // WHEN
     var response = await httpClient.PostAsJsonAsync("/matches", configuration);
     // THEN
-    Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+    Assert.Equal($"Deck '{configuration.Players[0].DeckId}' does not exist.", problem?.Detail);
+  }
+
+  [Theory]
+  [InlineData("version")]
+  [InlineData("mode")]
+  [InlineData("level")]
+  public async Task ReportsMissingVersionedEntity(string entity)
+  {
+    // GIVEN
+    var configuration = await AddMatchData();
+    var missingId = Guid.NewGuid().ToString();
+    string expected;
+    switch (entity)
+    {
+      case "version":
+        configuration.TitleVersionId = missingId;
+        expected = $"Title version '{missingId}' does not exist for title '{configuration.TitleId}'.";
+        break;
+      case "mode":
+        configuration.GameModeId = missingId;
+        expected = $"Game mode '{missingId}' does not exist.";
+        break;
+      default:
+        configuration.GameLevelId = missingId;
+        expected = $"Game level '{missingId}' does not exist.";
+        break;
+    }
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync("/matches", configuration);
+    // THEN
+    var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+    Assert.Equal(expected, problem?.Detail);
+  }
+
+  [Fact]
+  public async Task ReportsMissingCardTypeAndCard()
+  {
+    // GIVEN
+    var configuration = await AddMatchData();
+    var cardId = Guid.NewGuid().ToString();
+    var typeId = Guid.NewGuid().ToString();
+    var deckId = Guid.NewGuid().ToString();
+    await dao.AddCardType(configuration.TitleVersionId, typeId);
+    await dao.AddCard(configuration.TitleVersionId, cardId, typeId);
+    await dao.AddDeck(configuration.TitleVersionId, deckId, cardId, 1);
+    await dao.DeleteCardType(configuration.TitleVersionId, typeId);
+    configuration.Players[0].DeckId = deckId;
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync("/matches", configuration);
+    // THEN
+    var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+    Assert.Equal($"Card type '{typeId}' for card '{cardId}' does not exist.", problem?.Detail);
   }
 
   [Fact]

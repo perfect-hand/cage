@@ -71,8 +71,8 @@ public class MatchService
   private async Task<Simulation.Match> Initialize(MatchConfiguration configuration)
   {
     ValidateConfiguration(configuration);
-    var title = await titles.GetEntityIfExistsAsync<TableEntity>(configuration.OrganizationId, configuration.TitleId);
-    if (!title.HasValue) throw new ArgumentException("Title does not exist in the organization.");
+    var title = await titles.GetEntityIfExistsAsync<TitleEntity>(configuration.OrganizationId, configuration.TitleId);
+    if (!title.HasValue) throw new ArgumentException($"Title '{configuration.TitleId}' does not exist in organization '{configuration.OrganizationId}'.");
 
     var versions = new List<string>();
     var visited = new HashSet<string>();
@@ -82,7 +82,7 @@ public class MatchService
       if (!visited.Add(versionId)) throw new InvalidOperationException("The title version hierarchy is invalid.");
       var version = await titleVersions.GetEntityIfExistsAsync<TitleVersionEntity>(configuration.TitleId, versionId);
       if (!version.HasValue || version.Value is null || (versions.Count == 0 && version.Value.IsDeleted))
-        throw new ArgumentException("Title version does not exist.");
+        throw new ArgumentException($"Title version '{versionId}' does not exist for title '{configuration.TitleId}'.");
       versions.Add(versionId);
       versionId = version.Value.ParentVersionId;
     }
@@ -93,13 +93,15 @@ public class MatchService
     var cardTypeEntities = await ReadVersioned<CardTypeEntity>(cardTypes, versions);
     var modeEntities = await ReadVersioned<GameModeEntity>(modes, versions);
     var levelEntities = await ReadVersioned<GameLevelEntity>(levels, versions);
-    if (!modeEntities.ContainsKey(configuration.GameModeId) || !levelEntities.ContainsKey(configuration.GameLevelId))
-      throw new ArgumentException("Game mode or game level does not exist.");
+    if (!modeEntities.ContainsKey(configuration.GameModeId))
+      throw new ArgumentException($"Game mode '{configuration.GameModeId}' does not exist.");
+    if (!levelEntities.ContainsKey(configuration.GameLevelId))
+      throw new ArgumentException($"Game level '{configuration.GameLevelId}' does not exist.");
 
     var playerDecks = new List<List<string>>();
     foreach (var player in configuration.Players)
     {
-      if (!deckEntities.TryGetValue(player.DeckId, out var deck)) throw new ArgumentException("Deck does not exist.");
+      if (!deckEntities.TryGetValue(player.DeckId, out var deck)) throw new ArgumentException($"Deck '{player.DeckId}' does not exist.");
       var entries = JsonSerializer.Deserialize<List<DeckCard>>(deck.CardsJson)
           ?? throw new InvalidOperationException("Invalid deck.");
       if (entries.Any(entry => entry.Count <= 0 || !cardEntities.ContainsKey(entry.CardId)) ||
@@ -115,7 +117,8 @@ public class MatchService
     {
       var card = cardEntities[cardId];
       var typeId = card.CardTypeId;
-      if (typeId is null || !cardTypeEntities.ContainsKey(typeId)) throw new ArgumentException("Card type does not exist.");
+      if (typeId is null || !cardTypeEntities.ContainsKey(typeId))
+        throw new ArgumentException($"Card type '{typeId ?? "(null)"}' for card '{cardId}' does not exist.");
       registry.Register(CreateBlueprint(card));
     }
 
