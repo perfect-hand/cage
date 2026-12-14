@@ -2,6 +2,7 @@ using System.Text.Json;
 using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.Storage.Blobs;
+using Cage.Backend.Game.Match.Model;
 using Cage.Simulation.Entities;
 using Cage.Simulation.Events;
 using Cage.Simulation.Types;
