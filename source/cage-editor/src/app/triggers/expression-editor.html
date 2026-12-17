@@ -46,10 +46,12 @@
           }
         </select>
       </label>
-      @for (item of fields(expression.function); track item.key) {
-        <div><strong>{{ item.label }}</strong>
-          <expression-editor [expression]="field(expression.function, item.key)" [availableVariables]="availableVariables" [readOnly]="readOnly" (expressionChange)="setFunctionField(expression.function, item.key, $event)" />
-        </div>
+      @if (editChildren) {
+        @for (item of fields(expression.function); track item.key) {
+          <div><strong>{{ item.label }}</strong>
+            <expression-editor [expression]="field(expression.function, item.key)" [availableVariables]="availableVariables" [readOnly]="readOnly" (expressionChange)="setFunctionField(expression.function, item.key, $event)" />
+          </div>
+        }
       }
     }
   }

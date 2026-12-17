@@ -2,7 +2,7 @@
 <mat-dialog-content>
   @switch (data.kind) {
     @case ('expression') {
-      <expression-editor [expression]="expression()" [availableVariables]="data.availableVariables"
+      <expression-editor [expression]="expression()" [availableVariables]="data.availableVariables" [editChildren]="false"
         (expressionChange)="value = $event" />
     }
     @case ('nestedActions') {
