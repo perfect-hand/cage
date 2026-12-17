@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnChanges, Output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ExpressionDto } from './expression-model';
+import { functionDefinitions } from './functions-model';
 import { ExpressionConditionDto, TriggerDto, newExpression } from './trigger-model';
 import { ComparisonOperatorDto, comparisonOperatorOptions } from './comparison-operator-model';
 import { eventVariables, gameEventOptions, newDefaultEventName } from './game-event-model';
@@ -17,7 +19,7 @@ import { conditionSummary, expressionSummary, mutationFieldSummary, mutationSumm
  */
 @Component({
   selector: 'trigger-editor',
-  imports: [MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [NgTemplateOutlet, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './trigger-editor.html',
   styleUrl: './trigger-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,7 +32,7 @@ export class TriggerEditor implements OnChanges {
   @Output() readonly saveTrigger = new EventEmitter<number>();
   @Output() readonly deleteTrigger = new EventEmitter<number>();
   selectedTriggerIndex: number | null = null;
-  selectedPart: { kind: 'condition' | 'action'; index: number } | null = null;
+  selectedPart: { kind: 'condition'; index: number } | { kind: 'action'; path: number[] } | null = null;
   searchTerm = '';
   readonly eventOptions = gameEventOptions;
   readonly conditionSummary = conditionSummary;
@@ -48,8 +50,9 @@ export class TriggerEditor implements OnChanges {
       this.selectedPart = null;
     }
     const trigger = this.selectedTrigger();
-    if (this.selectedPart && (!trigger || this.selectedPart.index >=
-        (this.selectedPart.kind === 'condition' ? trigger.conditions.length : trigger.actions.length))) this.selectedPart = null;
+    if (this.selectedPart && (!trigger || (this.selectedPart.kind === 'condition'
+      ? this.selectedPart.index >= trigger.conditions.length
+      : !this.actionAt(trigger.actions, this.selectedPart.path)))) this.selectedPart = null;
   }
 
   addTrigger(): void {
@@ -104,55 +107,121 @@ export class TriggerEditor implements OnChanges {
   operator(value: string): ComparisonOperatorDto {
     return comparisonOperatorOptions.find((option) => option.value === value)?.value ?? 'Equal';
   }
-  addAction(index: number, trigger: TriggerDto): void {
-    this.selectedPart = { kind: 'action', index: trigger.actions.length };
-    this.replaceTrigger(index, { ...trigger, actions: [...trigger.actions, newDefaultMutation()] });
+  actionAt(actions: MutationDto[], path: number[]): MutationDto | undefined {
+    let action: MutationDto | undefined;
+    for (const index of path) {
+      action = actions[index];
+      if (!action) return undefined;
+      actions = 'mutations' in action ? action.mutations : [];
+    }
+    return action;
   }
-  replaceAction(index: number, trigger: TriggerDto, actionIndex: number, action: MutationDto): void {
-    this.replaceTrigger(index, { ...trigger, actions: trigger.actions.map((item, i) => i === actionIndex ? action : item) });
+  private updateActions(actions: MutationDto[], parent: number[], update: (items: MutationDto[]) => MutationDto[]): MutationDto[] {
+    if (!parent.length) return update(actions);
+    const [index, ...rest] = parent;
+    return actions.map((action, i) => i === index && 'mutations' in action
+      ? { ...action, mutations: this.updateActions(action.mutations, rest, update) } : action);
   }
-  removeAction(index: number, trigger: TriggerDto, actionIndex: number): void {
-    this.partRemoved('action', actionIndex);
-    this.replaceTrigger(index, { ...trigger, actions: trigger.actions.filter((_, i) => i !== actionIndex) });
+  addAction(index: number, trigger: TriggerDto, parent: number[] = []): void {
+    const siblings = parent.length ? this.actionAt(trigger.actions, parent) : undefined;
+    const count = parent.length && siblings && 'mutations' in siblings ? siblings.mutations.length : trigger.actions.length;
+    this.selectedPart = { kind: 'action', path: [...parent, count] };
+    this.replaceTrigger(index, { ...trigger, actions: this.updateActions(trigger.actions, parent, (items) => [...items, newDefaultMutation()]) });
   }
-  moveAction(index: number, trigger: TriggerDto, actionIndex: number, offset: number): void {
-    const target = actionIndex + offset;
-    if (target < 0 || target >= trigger.actions.length) return;
-    const actions = [...trigger.actions];
-    [actions[actionIndex], actions[target]] = [actions[target], actions[actionIndex]];
-    this.partMoved('action', actionIndex, target);
-    this.replaceTrigger(index, { ...trigger, actions });
+  replaceAction(index: number, trigger: TriggerDto, path: number[], action: MutationDto): void {
+    const parent = path.slice(0, -1), actionIndex = path[path.length - 1];
+    this.replaceTrigger(index, { ...trigger, actions: this.updateActions(trigger.actions, parent,
+      (items) => items.map((item, i) => i === actionIndex ? action : item)) });
   }
-  selectPart(kind: 'condition' | 'action', index: number): void { this.selectedPart = { kind, index }; }
-  private partRemoved(kind: 'condition' | 'action', index: number): void {
+  removeAction(index: number, trigger: TriggerDto, path: number[]): void {
+    const parent = path.slice(0, -1), actionIndex = path[path.length - 1];
+    this.adjustActionSelection(parent, actionIndex);
+    this.replaceTrigger(index, { ...trigger, actions: this.updateActions(trigger.actions, parent,
+      (items) => items.filter((_, i) => i !== actionIndex)) });
+  }
+  moveAction(index: number, trigger: TriggerDto, path: number[], offset: number): void {
+    const parent = path.slice(0, -1), actionIndex = path[path.length - 1], target = actionIndex + offset;
+    const owner = parent.length ? this.actionAt(trigger.actions, parent) : undefined;
+    const siblings = parent.length ? (owner && 'mutations' in owner ? owner.mutations : []) : trigger.actions;
+    if (target < 0 || target >= siblings.length) return;
+    this.adjustActionSelection(parent, actionIndex, target);
+    this.replaceTrigger(index, { ...trigger, actions: this.updateActions(trigger.actions, parent, (items) => {
+      const result = [...items];
+      [result[actionIndex], result[target]] = [result[target], result[actionIndex]];
+      return result;
+    }) });
+  }
+  private adjustActionSelection(parent: number[], from: number, to?: number): void {
+    if (this.selectedPart?.kind !== 'action') return;
+    const path = this.selectedPart.path;
+    if (path.length <= parent.length || !parent.every((value, i) => path[i] === value)) return;
+    const index = path[parent.length];
+    if (to === undefined && index === from) this.selectedPart = null;
+    else {
+      const replacement = to === undefined ? (index > from ? index - 1 : index) : index === from ? to : index === to ? from : index;
+      this.selectedPart = { kind: 'action', path: [...parent, replacement, ...path.slice(parent.length + 1)] };
+    }
+  }
+  isSelectedAction(path: number[]): boolean {
+    return this.selectedPart?.kind === 'action' && this.selectedPart.path.length === path.length &&
+      path.every((value, i) => this.selectedPart?.kind === 'action' && this.selectedPart.path[i] === value);
+  }
+  actionLabel(path: number[]): string { return path.map((index) => index + 1).join('.'); }
+  selectCondition(index: number): void { this.selectedPart = { kind: 'condition', index }; }
+  selectAction(path: number[]): void { this.selectedPart = { kind: 'action', path }; }
+  private partRemoved(kind: 'condition', index: number): void {
     if (this.selectedPart?.kind !== kind) return;
     if (this.selectedPart.index === index) this.selectedPart = null;
     else if (this.selectedPart.index > index) this.selectedPart = { kind, index: this.selectedPart.index - 1 };
   }
-  private partMoved(kind: 'condition' | 'action', from: number, to: number): void {
+  private partMoved(kind: 'condition', from: number, to: number): void {
     if (this.selectedPart?.kind !== kind) return;
     if (this.selectedPart.index === from) this.selectedPart = { kind, index: to };
     else if (this.selectedPart.index === to) this.selectedPart = { kind, index: from };
   }
-  editCondition(trigger: TriggerDto, index: number, part: 'left' | 'operator' | 'right'): void {
+  expressionField(expression: ExpressionDto, key: string): ExpressionDto {
+    return ((expression as Extract<ExpressionDto, { $type: 'FunctionExpression' }>).function as unknown as Record<string, ExpressionDto>)[key];
+  }
+  expressionFunction(expression: ExpressionDto) {
+    return expression.$type === 'FunctionExpression' ? functionDefinitions[expression.function.$type] : undefined;
+  }
+  mutationExpression(action: MutationDto, key: string): ExpressionDto {
+    return (action as unknown as Record<string, ExpressionDto>)[key];
+  }
+  private expressionAt(expression: ExpressionDto, path: string[]): ExpressionDto {
+    return path.reduce((current, key) => this.expressionField(current, key), expression);
+  }
+  private replaceExpression(expression: ExpressionDto, path: string[], value: ExpressionDto): ExpressionDto {
+    if (!path.length) return value;
+    if (expression.$type !== 'FunctionExpression') return expression;
+    const [key, ...rest] = path;
+    return { ...expression, function: { ...expression.function, [key]: this.replaceExpression(this.expressionField(expression, key), rest, value) } };
+  }
+  editCondition(trigger: TriggerDto, index: number, part: 'left' | 'operator' | 'right', path: string[] = []): void {
     const condition = trigger.conditions[index];
     this.editPart(trigger, {
       title: part === 'operator' ? 'Comparison' : `${part === 'left' ? 'Left' : 'Right'} expression`,
       kind: part === 'operator' ? 'operator' : 'expression',
-      value: condition[part], availableVariables: this.eventVariables(trigger.eventName),
+      value: part === 'operator' ? condition.operator : this.expressionAt(condition[part], path), availableVariables: this.eventVariables(trigger.eventName),
     }, (value) => {
       if (part === 'operator') this.replaceCondition(this.selectedTriggerIndex!, trigger, index, { ...condition, operator: this.operator(value as string) });
-      else this.replaceCondition(this.selectedTriggerIndex!, trigger, index, { ...condition, [part]: value as ExpressionDto });
+      else this.replaceCondition(this.selectedTriggerIndex!, trigger, index, { ...condition, [part]: this.replaceExpression(condition[part], path, value as ExpressionDto) });
     });
   }
-  editAction(trigger: TriggerDto, index: number, part: string, kind: 'text' | 'expression' | 'actionType' | 'nestedActions', title: string): void {
-    const action = trigger.actions[index];
-    const value = kind === 'actionType' ? action.$type : kind === 'nestedActions' ? action :
-      (action as unknown as Record<string, string | ExpressionDto>)[part];
-    this.editPart(trigger, { title, kind, value, availableVariables: this.eventVariables(trigger.eventName) }, (result) => {
+  editAction(trigger: TriggerDto, path: number[], part: string, kind: 'text' | 'expression' | 'actionType', title: string, expressionPath: string[] = []): void {
+    const action = this.actionAt(trigger.actions, path);
+    if (!action) return;
+    const field = (action as unknown as Record<string, string | ExpressionDto>)[part];
+    const value = kind === 'actionType' ? action.$type : kind === 'expression' ? this.expressionAt(field as ExpressionDto, expressionPath) : field;
+    const availableVariables = this.eventVariables(trigger.eventName);
+    for (let depth = 1; depth < path.length; depth++) {
+      const ancestor = this.actionAt(trigger.actions, path.slice(0, depth));
+      if (ancestor?.$type === 'ForEachEntityMutation' && ancestor.loopVariable.trim()) availableVariables.push(ancestor.loopVariable);
+    }
+    this.editPart(trigger, { title, kind, value, availableVariables }, (result) => {
       const updated = kind === 'actionType' ? newMutation(result as MutationDto['$type']) :
-        kind === 'nestedActions' ? result as MutationDto : { ...action, [part]: result };
-      this.replaceAction(this.selectedTriggerIndex!, trigger, index, updated);
+        { ...action, [part]: kind === 'expression' ? this.replaceExpression(field as ExpressionDto, expressionPath, result as ExpressionDto) : result };
+      this.replaceAction(this.selectedTriggerIndex!, trigger, path, updated);
     });
   }
   private editPart(trigger: TriggerDto, data: TriggerPartDialogData, apply: (value: string | ExpressionDto | MutationDto) => void): void {

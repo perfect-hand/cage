@@ -40,7 +40,7 @@
         </div>
       }
       <fieldset class="trigger">
-      <legend>Trigger {{ selectedTriggerIndex! + 1 }}</legend>
+      <legend>{{ trigger.name }}</legend>
       <label>Name
         <input class="text-input" type="text" maxlength="50" [value]="trigger.name" [disabled]="readOnly"
           (input)="replaceTrigger(selectedTriggerIndex!, { ...trigger, name: $any($event.target).value })" />
@@ -66,7 +66,7 @@
               <button mat-icon-button type="button" (click)="removeCondition(selectedTriggerIndex!, trigger, j)" [attr.aria-label]="'Delete condition ' + (j + 1)" [matTooltip]="'Delete condition ' + (j + 1)"><mat-icon aria-hidden="true">delete</mat-icon></button>
             }
             <button class="part-summary" type="button" [attr.aria-pressed]="selectedPart?.kind === 'condition' && selectedPart?.index === j"
-              [title]="conditionSummary(condition)" (click)="selectPart('condition', j)">{{ conditionSummary(condition) }}</button>
+              [title]="conditionSummary(condition)" (click)="selectCondition(j)">{{ conditionSummary(condition) }}</button>
           </div>
         }
         @if (!readOnly) { <button mat-button type="button" (click)="addCondition(selectedTriggerIndex!, trigger)">Add condition</button> }
@@ -74,17 +74,30 @@
       <section aria-label="Actions">
         <h3>Actions</h3>
         <p>Actions execute in order.</p>
-        @for (action of trigger.actions; track $index; let j = $index) {
-          <div class="part-row">
-            @if (!readOnly) {
-              <button mat-icon-button type="button" [disabled]="j === 0" (click)="moveAction(selectedTriggerIndex!, trigger, j, -1)" [attr.aria-label]="'Move action ' + (j + 1) + ' up'" [matTooltip]="'Move action ' + (j + 1) + ' up'"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
-              <button mat-icon-button type="button" [disabled]="j === trigger.actions.length - 1" (click)="moveAction(selectedTriggerIndex!, trigger, j, 1)" [attr.aria-label]="'Move action ' + (j + 1) + ' down'" [matTooltip]="'Move action ' + (j + 1) + ' down'"><mat-icon aria-hidden="true">arrow_downward</mat-icon></button>
-              <button mat-icon-button type="button" (click)="removeAction(selectedTriggerIndex!, trigger, j)" [attr.aria-label]="'Delete action ' + (j + 1)" [matTooltip]="'Delete action ' + (j + 1)"><mat-icon aria-hidden="true">delete</mat-icon></button>
+        <ng-container *ngTemplateOutlet="actionTree; context: { actions: trigger.actions, parent: [] }" />
+        <ng-template #actionTree let-actions="actions" let-parent="parent">
+          <ul class="action-tree" [class.action-tree-root]="parent.length === 0">
+            @for (action of actions; track $index; let j = $index) {
+              <li>
+                <div class="part-row">
+                  @if (!readOnly) {
+                    <button mat-icon-button type="button" [disabled]="j === 0" (click)="moveAction(selectedTriggerIndex!, trigger, parent.concat(j), -1)" [attr.aria-label]="'Move action ' + actionLabel(parent.concat(j)) + ' up'" [matTooltip]="'Move action ' + actionLabel(parent.concat(j)) + ' up'"><mat-icon aria-hidden="true">arrow_upward</mat-icon></button>
+                    <button mat-icon-button type="button" [disabled]="j === actions.length - 1" (click)="moveAction(selectedTriggerIndex!, trigger, parent.concat(j), 1)" [attr.aria-label]="'Move action ' + actionLabel(parent.concat(j)) + ' down'" [matTooltip]="'Move action ' + actionLabel(parent.concat(j)) + ' down'"><mat-icon aria-hidden="true">arrow_downward</mat-icon></button>
+                    <button mat-icon-button type="button" (click)="removeAction(selectedTriggerIndex!, trigger, parent.concat(j))" [attr.aria-label]="'Delete action ' + actionLabel(parent.concat(j))" [matTooltip]="'Delete action ' + actionLabel(parent.concat(j))"><mat-icon aria-hidden="true">delete</mat-icon></button>
+                  }
+                  <button class="part-summary" type="button" [attr.aria-pressed]="isSelectedAction(parent.concat(j))"
+                    [title]="mutationSummary(action)" (click)="selectAction(parent.concat(j))">{{ mutationSummary(action) }}</button>
+                </div>
+                @if ('mutations' in action) {
+                  <ng-container *ngTemplateOutlet="actionTree; context: { actions: action.mutations, parent: parent.concat(j) }" />
+                  @if (!readOnly) {
+                    <div class="action-tree"><button mat-button type="button" (click)="addAction(selectedTriggerIndex!, trigger, parent.concat(j))">Add nested action</button></div>
+                  }
+                }
+              </li>
             }
-            <button class="part-summary" type="button" [attr.aria-pressed]="selectedPart?.kind === 'action' && selectedPart?.index === j"
-              [title]="mutationSummary(action)" (click)="selectPart('action', j)">{{ mutationSummary(action) }}</button>
-          </div>
-        }
+          </ul>
+        </ng-template>
         @if (!readOnly) { <button mat-button type="button" (click)="addAction(selectedTriggerIndex!, trigger)">Add action</button> }
       </section>
       <section class="part-detail" aria-label="Selected condition or action">
@@ -92,21 +105,20 @@
         @if (selectedPart; as part) {
           @if (part.kind === 'condition' && trigger.conditions[part.index]; as condition) {
             <p>
-              <button class="part-link" type="button" [disabled]="readOnly" [attr.aria-label]="'Left expression: ' + expressionSummary(condition.left)" (click)="editCondition(trigger, part.index, 'left')">{{ expressionSummary(condition.left) }}</button>
+              <ng-container *ngTemplateOutlet="expressionLinks; context: { expression: condition.left, path: [], side: 'left', index: part.index }" />{{ ' ' }}
               <button class="part-link" type="button" [disabled]="readOnly" [attr.aria-label]="'Comparison: ' + operatorSummary(condition.operator)" (click)="editCondition(trigger, part.index, 'operator')">{{ operatorSummary(condition.operator) }}</button>
-              <button class="part-link" type="button" [disabled]="readOnly" [attr.aria-label]="'Right expression: ' + expressionSummary(condition.right)" (click)="editCondition(trigger, part.index, 'right')">{{ expressionSummary(condition.right) }}</button>
+              {{ ' ' }}<ng-container *ngTemplateOutlet="expressionLinks; context: { expression: condition.right, path: [], side: 'right', index: part.index }" />
             </p>
-          } @else if (part.kind === 'action' && trigger.actions[part.index]; as action) {
+          } @else if (part.kind === 'action' && actionAt(trigger.actions, part.path); as action) {
             <p>
-              <button class="part-link" type="button" [disabled]="readOnly" [attr.aria-label]="'Action type: ' + mutationDefinitions[action.$type].label" (click)="editAction(trigger, part.index, '', 'actionType', 'Action type')">{{ mutationDefinitions[action.$type].label }}</button>
+              <button class="part-link" type="button" [disabled]="readOnly" [attr.aria-label]="'Action type: ' + mutationDefinitions[action.$type].label" (click)="editAction(trigger, part.path, '', 'actionType', 'Action type')">{{ mutationDefinitions[action.$type].label }}</button>
               @for (field of mutationDefinitions[action.$type].fields; track field.key) {
-                <span> {{ field.label }}:
-                  <button class="part-link" type="button" [disabled]="readOnly" [attr.aria-label]="field.label + ': ' + mutationFieldSummary(action, field.key, field.kind)" (click)="editAction(trigger, part.index, field.key, field.kind, field.label)">{{ mutationFieldSummary(action, field.key, field.kind) }}</button>
-                </span>
-              }
-              @if ('mutations' in action) {
-                <span> Nested actions:
-                  <button class="part-link" type="button" [disabled]="readOnly" [attr.aria-label]="'Nested actions: ' + action.mutations.length" (click)="editAction(trigger, part.index, '', 'nestedActions', 'Nested actions')">{{ action.mutations.length }}</button>
+                <span>{{ ' ' }}{{ field.label }}:{{ ' ' }}
+                  @if (field.kind === 'expression') {
+                    <ng-container *ngTemplateOutlet="expressionLinks; context: { expression: mutationExpression(action, field.key), path: [], actionPath: part.path, field: field.key, title: field.label }" />
+                  } @else {
+                    <button class="part-link" type="button" [disabled]="readOnly" [attr.aria-label]="field.label + ': ' + mutationFieldSummary(action, field.key, field.kind)" (click)="editAction(trigger, part.path, field.key, field.kind, field.label)">{{ mutationFieldSummary(action, field.key, field.kind) }}</button>
+                  }
                 </span>
               }
             </p>
@@ -115,6 +127,11 @@
           <p>Select a condition or action to view its details.</p>
         }
       </section>
+      <ng-template #expressionLinks let-expression="expression" let-path="path" let-side="side" let-index="index" let-actionPath="actionPath" let-field="field" let-title="title">
+        <button class="part-link" type="button" [disabled]="readOnly"
+          [attr.aria-label]="(title || (side === 'left' ? 'Left expression' : 'Right expression')) + ': ' + expressionSummary(expression)"
+          (click)="side ? editCondition(trigger, index, side, path) : editAction(trigger, actionPath, field, 'expression', title, path)">{{ expressionFunction(expression)?.label ?? expressionSummary(expression) }}</button>@if (expressionFunction(expression); as definition) {<span>(</span>@for (item of definition.fields; track item.key; let last = $last) {<ng-container *ngTemplateOutlet="expressionLinks; context: { expression: expressionField(expression, item.key), path: path.concat(item.key), side: side, index: index, actionPath: actionPath, field: field, title: item.label }" />@if (!last) {<span>,{{ ' ' }}</span>}}<span>)</span>}
+      </ng-template>
       </fieldset>
       } @else {
         <p>Select a trigger to edit its details.</p>

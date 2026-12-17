@@ -12,6 +12,7 @@ export class ExpressionEditor {
   @Input({ required: true }) expression!: ExpressionDto;
   @Input() availableVariables: string[] = [];
   @Input() readOnly = false;
+  @Input() editChildren = true;
   @Output() readonly expressionChange = new EventEmitter<ExpressionDto>();
   readonly expressionTypes = expressionTypeOptions;
   readonly literalTypes = literalTypeOptions;

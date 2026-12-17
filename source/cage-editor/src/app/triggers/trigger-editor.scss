@@ -56,7 +56,6 @@
 }
 
 .part-summary {
-  overflow: hidden;
   min-width: 0;
   border: 0;
   padding: var(--app-space-sm);
@@ -64,14 +63,23 @@
   color: inherit;
   font: inherit;
   text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
 
   &[aria-pressed='true'] {
     background: var(--mat-sys-secondary-container);
     color: var(--mat-sys-on-secondary-container);
   }
+}
+
+.action-tree {
+  margin: 0;
+  padding-left: var(--app-space-lg);
+  list-style: none;
+}
+
+.action-tree-root {
+  padding-left: 0;
 }
 
 .part-detail {
