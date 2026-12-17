@@ -151,16 +151,32 @@ export class TriggerEditor implements OnChanges {
       return result;
     }) });
   }
+  /**
+   * Preserve selection when an action or one of its ancestors is moved or a
+   * sibling is removed. `parent` is the path to the affected sibling list;
+   * `from` is its index being removed, or swapped with `to` when provided.
+   * Paths contain one index per level, starting at the root.
+   */
   private adjustActionSelection(parent: number[], from: number, to?: number): void {
     if (this.selectedPart?.kind !== 'action') return;
     const path = this.selectedPart.path;
+    // A selection outside this sibling list cannot be affected.
     if (path.length <= parent.length || !parent.every((value, i) => path[i] === value)) return;
     const index = path[parent.length];
-    if (to === undefined && index === from) this.selectedPart = null;
-    else {
-      const replacement = to === undefined ? (index > from ? index - 1 : index) : index === from ? to : index === to ? from : index;
-      this.selectedPart = { kind: 'action', path: [...parent, replacement, ...path.slice(parent.length + 1)] };
+    let replacement = index;
+    if (to === undefined) {
+      // Removing an ancestor removes the selection; later siblings shift left.
+      if (index === from) {
+        this.selectedPart = null;
+        return;
+      }
+      if (index > from) replacement = index - 1;
+    } else {
+      // A move swaps two siblings, including any selected descendants.
+      if (index === from) replacement = to;
+      else if (index === to) replacement = from;
     }
+    this.selectedPart = { kind: 'action', path: [...parent, replacement, ...path.slice(parent.length + 1)] };
   }
   isSelectedAction(path: number[]): boolean {
     return this.selectedPart?.kind === 'action' && this.selectedPart.path.length === path.length &&
