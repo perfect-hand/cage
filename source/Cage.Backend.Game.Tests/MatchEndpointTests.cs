@@ -97,6 +97,20 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
   }
 
   [Fact]
+  public async Task PersistsInitializationEvent()
+  {
+    // GIVEN
+    var configuration = await AddMatchData();
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync("/matches", configuration);
+    // THEN
+    var match = await response.Content.ReadFromJsonAsync<MatchDto>();
+    Assert.NotNull(match);
+    var stored = await dao.ReadMatch(match.Id);
+    Assert.IsType<MatchInitializationEvent>(Assert.Single(stored.Match.EventManager.HandledEvents));
+  }
+
+  [Fact]
   public async Task PersistsConfiguration()
   {
     // GIVEN

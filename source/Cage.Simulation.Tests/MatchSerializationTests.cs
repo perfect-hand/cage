@@ -1,11 +1,73 @@
 using System.Text.Json;
 using Cage.Simulation.Entities;
+using Cage.Simulation.Events;
 using Cage.Simulation.Types;
 
 namespace Cage.Simulation.Tests;
 
 public class MatchSerializationTests
 {
+  [Theory]
+  [InlineData("{}")]
+  [InlineData("{\"$type\":\"UnknownEvent\"}")]
+  [InlineData("{\"$type\":\"Trigger\"}")]
+  [InlineData("{\"$type\":\"MatchInitializationEvent\",\"$type\":\"MatchInitializationEvent\"}")]
+  public void RejectsInvalidEventDiscriminators(string json)
+  {
+    Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<GameEvent>(json));
+  }
+
+  [Fact]
+  public void RestoresHandledEventsWithWebJsonOptions()
+  {
+    var match = new Match();
+    match.EventManager.HandleEvent(new IntegerAttributeChangedEvent
+    {
+      EntityId = 42,
+      Attribute = "Health",
+      OldValue = 10,
+      NewValue = 5
+    }, Array.Empty<Trigger>(), match.EntityManager);
+    var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+    var restored = JsonSerializer.Deserialize<Match>(JsonSerializer.Serialize(match, options), options)!;
+
+    var changed = Assert.IsType<IntegerAttributeChangedEvent>(Assert.Single(restored.EventManager.HandledEvents));
+    Assert.Equal("Health", changed.Attribute);
+    Assert.Equal(42, changed.EntityId);
+    Assert.Equal(10, changed.OldValue);
+    Assert.Equal(5, changed.NewValue);
+  }
+
+  [Fact]
+  public void RestoresHandledEventsAndContinuesRecording()
+  {
+    var match = new Match();
+    match.EventManager.HandleEvent(new MatchInitializationEvent(), Array.Empty<Trigger>(), match.EntityManager);
+    match.EventManager.HandleEvent(new IntegerAttributeChangedEvent
+    {
+      EntityId = 42,
+      Attribute = "Health",
+      OldValue = 10,
+      NewValue = 5
+    }, Array.Empty<Trigger>(), match.EntityManager);
+
+    var restored = JsonSerializer.Deserialize<Match>(JsonSerializer.Serialize(match))!;
+    restored.EventManager.HandleEvent(new MatchInitializationEvent(), Array.Empty<Trigger>(), restored.EntityManager);
+
+    Assert.Collection(restored.EventManager.HandledEvents,
+      e => Assert.IsType<MatchInitializationEvent>(e),
+      e =>
+      {
+        var changed = Assert.IsType<IntegerAttributeChangedEvent>(e);
+        Assert.Equal(42, changed.EntityId);
+        Assert.Equal("Health", changed.Attribute);
+        Assert.Equal(10, changed.OldValue);
+        Assert.Equal(5, changed.NewValue);
+      },
+      e => Assert.IsType<MatchInitializationEvent>(e));
+  }
+
   [Fact]
   public void RejectsHighestEntityIdWhenRestoring()
   {
