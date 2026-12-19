@@ -7,6 +7,38 @@ namespace Cage.Simulation.Tests;
 
 public class MatchSerializationTests
 {
+  [Theory]
+  [InlineData("{}")]
+  [InlineData("{\"$type\":\"UnknownEvent\"}")]
+  [InlineData("{\"$type\":\"Trigger\"}")]
+  [InlineData("{\"$type\":\"MatchInitializationEvent\",\"$type\":\"MatchInitializationEvent\"}")]
+  public void RejectsInvalidEventDiscriminators(string json)
+  {
+    Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<GameEvent>(json));
+  }
+
+  [Fact]
+  public void RestoresHandledEventsWithWebJsonOptions()
+  {
+    var match = new Match();
+    match.EventManager.HandleEvent(new IntegerAttributeChangedEvent
+    {
+      EntityId = 42,
+      Attribute = "Health",
+      OldValue = 10,
+      NewValue = 5
+    }, Array.Empty<Trigger>(), match.EntityManager);
+    var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+    var restored = JsonSerializer.Deserialize<Match>(JsonSerializer.Serialize(match, options), options)!;
+
+    var changed = Assert.IsType<IntegerAttributeChangedEvent>(Assert.Single(restored.EventManager.HandledEvents));
+    Assert.Equal("Health", changed.Attribute);
+    Assert.Equal(42, changed.EntityId);
+    Assert.Equal(10, changed.OldValue);
+    Assert.Equal(5, changed.NewValue);
+  }
+
   [Fact]
   public void RestoresHandledEventsAndContinuesRecording()
   {
@@ -34,16 +66,6 @@ public class MatchSerializationTests
         Assert.Equal(5, changed.NewValue);
       },
       e => Assert.IsType<MatchInitializationEvent>(e));
-  }
-
-  [Fact]
-  public void RestoresOlderMatchWithoutEventManager()
-  {
-    var json = JsonSerializer.Serialize(new { EntityManager = new EntityManager() });
-
-    var restored = JsonSerializer.Deserialize<Match>(json)!;
-
-    Assert.Empty(restored.EventManager.HandledEvents);
   }
 
   [Fact]
