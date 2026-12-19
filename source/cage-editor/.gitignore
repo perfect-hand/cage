@@ -45,3 +45,4 @@ Thumbs.db
 
 # Temporary files
 src/environments/version.production.ts
+src/environments/game-backend-url.production.ts
