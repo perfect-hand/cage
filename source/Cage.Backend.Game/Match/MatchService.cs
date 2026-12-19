@@ -138,7 +138,7 @@ public class MatchService
         .Select(trigger => JsonSerializer.Deserialize<Trigger>(trigger.DefinitionJson!)
             ?? throw new InvalidOperationException("Invalid trigger."))
         .ToList();
-    new EventManager().HandleEvent(new MatchInitializationEvent(), matchTriggers, entityManager);
+    match.EventManager.HandleEvent(new MatchInitializationEvent(), matchTriggers, entityManager);
     return match;
   }
 

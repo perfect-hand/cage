@@ -1,11 +1,51 @@
 using System.Text.Json;
 using Cage.Simulation.Entities;
+using Cage.Simulation.Events;
 using Cage.Simulation.Types;
 
 namespace Cage.Simulation.Tests;
 
 public class MatchSerializationTests
 {
+  [Fact]
+  public void RestoresHandledEventsAndContinuesRecording()
+  {
+    var match = new Match();
+    match.EventManager.HandleEvent(new MatchInitializationEvent(), Array.Empty<Trigger>(), match.EntityManager);
+    match.EventManager.HandleEvent(new IntegerAttributeChangedEvent
+    {
+      EntityId = 42,
+      Attribute = "Health",
+      OldValue = 10,
+      NewValue = 5
+    }, Array.Empty<Trigger>(), match.EntityManager);
+
+    var restored = JsonSerializer.Deserialize<Match>(JsonSerializer.Serialize(match))!;
+    restored.EventManager.HandleEvent(new MatchInitializationEvent(), Array.Empty<Trigger>(), restored.EntityManager);
+
+    Assert.Collection(restored.EventManager.HandledEvents,
+      e => Assert.IsType<MatchInitializationEvent>(e),
+      e =>
+      {
+        var changed = Assert.IsType<IntegerAttributeChangedEvent>(e);
+        Assert.Equal(42, changed.EntityId);
+        Assert.Equal("Health", changed.Attribute);
+        Assert.Equal(10, changed.OldValue);
+        Assert.Equal(5, changed.NewValue);
+      },
+      e => Assert.IsType<MatchInitializationEvent>(e));
+  }
+
+  [Fact]
+  public void RestoresOlderMatchWithoutEventManager()
+  {
+    var json = JsonSerializer.Serialize(new { EntityManager = new EntityManager() });
+
+    var restored = JsonSerializer.Deserialize<Match>(json)!;
+
+    Assert.Empty(restored.EventManager.HandledEvents);
+  }
+
   [Fact]
   public void RejectsHighestEntityIdWhenRestoring()
   {
