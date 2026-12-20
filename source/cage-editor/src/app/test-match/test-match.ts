@@ -41,7 +41,7 @@ export class TestMatch implements OnChanges {
   readonly notFound = signal(false);
   readonly loadFailed = signal(false);
   readonly matchId = signal('');
-  readonly maxPlayers = 1000;
+  readonly maxPlayers = 8;
   readonly hasValidDecks = computed(() => this.deckLists().some((deck) => deck.isValid));
   readonly selectedLevel = computed(() => this.gameLevels().find((level) => level.id === this.gameLevelId()));
   readonly tooManyPlayers = computed(() => (this.selectedLevel()?.playerCount ?? 0) > this.maxPlayers);
