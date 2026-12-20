@@ -57,10 +57,6 @@
                 {
                   "replace": "src/environments/version.ts",
                   "with": "src/environments/version.production.ts"
-                },
-                {
-                  "replace": "src/environments/game-backend-url.ts",
-                  "with": "src/environments/game-backend-url.production.ts"
                 }
               ]
             },

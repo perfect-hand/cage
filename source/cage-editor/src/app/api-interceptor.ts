@@ -6,7 +6,7 @@ import { AuthService } from './auth-service';
 import { environment } from '../environments/environment';
 
 /**
- * Resolves relative request URLs against `environment.backendUrl` and
+ * Resolves relative request URLs against `environment.editorBackendUrl` and
  * attaches the current access token as an Authorization header, so
  * components can call `HttpClient` with backend-relative paths (e.g.
  * `/organizations`) without repeating the base URL or querying the
@@ -23,7 +23,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   const authService = inject(AuthService);
-  const url = environment.backendUrl.replace(/\/$/, '') + '/' + req.url.replace(/^\//, '');
+  const url = environment.editorBackendUrl.replace(/\/$/, '') + '/' + req.url.replace(/^\//, '');
 
   return from(authService.getAccessToken()).pipe(
     mergeMap((token) => {

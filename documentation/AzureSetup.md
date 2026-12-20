@@ -51,7 +51,6 @@ All of our resources are created in the Germany West Central region, if possible
 * Environment variable CAGE_EDITOR_FRONTEND_URL set on both editor and game backends (without trailing slash)
 * Environment variable CAGE_BLOB_STORAGE_URI set (e.g.https://cagegamedevst.blob.core.windows.net/)
 * Environment variable CAGE_TABLE_STORAGE_URI set (e.g. https://cageeditordevst.table.core.windows.net/)
-* The frontend deployment resolves the game backend URL from the `cagegame-dev-ca` container app.
 
 ## Entra App Registration (Backend)
 
