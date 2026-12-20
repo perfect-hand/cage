@@ -9,7 +9,6 @@ Write-Output "`Writing configuration files..."
 
 "export const version = '$VersionNumber';" | Out-File -FilePath .\src\environments\version.production.ts
 
-
 Write-Output "`Installing editor frontend packages..."
 
 npm ci

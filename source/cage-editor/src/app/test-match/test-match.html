@@ -1,0 +1,60 @@
+<main class="content-panel">
+  <section class="content-section">
+    <div class="section-header"><h2>Test match</h2></div>
+    @if (isLoading()) {
+      <div class="loading-state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        <span>Loading test match configuration...</span>
+      </div>
+    } @else if (notFound()) {
+      <p class="field-error" role="alert">Title version not found.</p>
+    } @else if (loadFailed()) {
+      <p class="field-error" role="alert">Could not load test match configuration.</p>
+    } @else {
+      @if (!gameModes().length || !gameLevels().length || !hasValidDecks()) {
+        <p>Create a game mode, a game level, and a valid deck list to start a test match.</p>
+      }
+      <form class="entity-form" (submit)="start(); $event.preventDefault()">
+        <label for="game-mode">Game mode</label>
+        <select id="game-mode" class="text-input" [value]="gameModeId()"
+          (change)="selectMode($any($event.target).value)" [disabled]="isSubmitting()">
+          <option value="">Select a game mode</option>
+          @for (mode of gameModes(); track mode.id) {
+            <option [value]="mode.id">{{ mode.name }}</option>
+          }
+        </select>
+        <label for="game-level">Game level</label>
+        <select id="game-level" class="text-input" [value]="gameLevelId()"
+          (change)="selectLevel($any($event.target).value)" [disabled]="isSubmitting()">
+          <option value="">Select a game level</option>
+          @for (level of gameLevels(); track level.id) {
+            <option [value]="level.id">{{ level.name }} ({{ level.playerCount }} players)</option>
+          }
+        </select>
+        @if (tooManyPlayers()) {
+          <p class="field-error" role="alert">Test matches support at most {{ maxPlayers }} players.</p>
+        }
+        @for (deckId of deckIds(); track $index; let i = $index) {
+          <label [for]="'player-deck-' + i">Player {{ i + 1 }} deck</label>
+          <select [id]="'player-deck-' + i" class="text-input" [value]="deckId"
+            (change)="selectDeck(i, $any($event.target).value)" [disabled]="isSubmitting()">
+            <option value="">Select a deck list</option>
+            @for (deck of deckLists(); track deck.id) {
+              @if (deck.isValid) {
+                <option [value]="deck.id">{{ deck.name }}</option>
+              }
+            }
+          </select>
+        }
+        <div class="form-actions">
+          <button mat-button type="submit" [disabled]="!canStart()">
+            {{ isSubmitting() ? 'Starting...' : 'Start test match' }}
+          </button>
+        </div>
+      </form>
+      @if (matchId()) {
+        <p role="status">Test match started. Match ID: {{ matchId() }}</p>
+      }
+    }
+  </section>
+</main>
