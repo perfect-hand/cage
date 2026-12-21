@@ -1,5 +1,11 @@
-# cage
-Backend, editor frontend and libraries of the CArd Game Engine (CAGE).
+# Card Game Engine (CaGE)
+Backend, editor frontend and libraries of the Card Game Engine (CaGE).
+
+## High-Level Roadmap
+
+We are not providing low-level planning, as this would create to much overhead given our team size and velocity. However, we're sharing a high-level roadmap for transparency, internal alignment, and simply organizing our own thoughts.
+
+![High-Level Roadmap](documentation/HighLevelRoadmap.png)
 
 ## Development Environment Setup
 
