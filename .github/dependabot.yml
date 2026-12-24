@@ -40,3 +40,7 @@ updates:
     directory: "/source/cage-editor"
     schedule:
       interval: "weekly"
+    groups:
+      angular:
+        patterns:
+          - "@angular/*"
