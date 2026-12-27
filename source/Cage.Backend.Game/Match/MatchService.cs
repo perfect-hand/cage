@@ -20,6 +20,7 @@ public class MatchService
   private readonly TableClient modes;
   private readonly TableClient levels;
   private readonly TableClient triggers;
+  private readonly TableClient matches;
 
   public MatchService(ILogger<MatchService> logger)
   {
@@ -37,9 +38,11 @@ public class MatchService
     modes = tables.GetTableClient("GameModes");
     levels = tables.GetTableClient("GameLevels");
     triggers = tables.GetTableClient("Triggers");
+    matches = tables.GetTableClient("Matches");
   }
   public async Task<MatchDto> CreateMatch(MatchConfiguration configuration)
   {
+    var startedAt = DateTimeOffset.UtcNow;
     var match = new MatchDto
     {
       Id = Guid.NewGuid().ToString(),
@@ -62,7 +65,25 @@ public class MatchService
     var containerName = "matches-" + match.Id;
     var containerClient = await blobServiceClient.CreateBlobContainerAsync(containerName);
     var blobClient = containerClient.Value.GetBlobClient("match.json");
-    await blobClient.UploadAsync(BinaryData.FromObjectAsJson(match), true);
+    try
+    {
+      await blobClient.UploadAsync(BinaryData.FromObjectAsJson(match), true);
+      await matches.CreateIfNotExistsAsync();
+      await matches.AddEntityAsync(new MatchMetadataEntity
+      {
+        PartitionKey = configuration.TitleVersionId,
+        RowKey = $"{DateTime.MaxValue.Ticks - startedAt.UtcTicks:D19}-{match.Id}",
+        MatchId = match.Id,
+        StartedAt = startedAt,
+        GameModeId = configuration.GameModeId,
+        GameLevelId = configuration.GameLevelId
+      });
+    }
+    catch
+    {
+      await containerClient.Value.DeleteIfExistsAsync();
+      throw;
+    }
 
     logger.LogInformation("Match {} created.", match.Id);
     return match;

@@ -125,6 +125,26 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
   }
 
   [Fact]
+  public async Task PersistsMatchHistoryMetadata()
+  {
+    // GIVEN
+    var configuration = await AddMatchData();
+    var before = DateTimeOffset.UtcNow;
+
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync("/matches", configuration);
+
+    // THEN
+    var match = await response.Content.ReadFromJsonAsync<MatchDto>();
+    Assert.NotNull(match);
+    var metadata = Assert.Single(dao.ReadMatchMetadata(configuration.TitleVersionId));
+    Assert.Equal(match.Id, metadata.MatchId);
+    Assert.Equal(configuration.GameModeId, metadata.GameModeId);
+    Assert.Equal(configuration.GameLevelId, metadata.GameLevelId);
+    Assert.InRange(metadata.StartedAt, before, DateTimeOffset.UtcNow);
+  }
+
+  [Fact]
   public async Task ReturnsInitializedMatch()
   {
     // GIVEN
