@@ -20,11 +20,12 @@ public class MatchService
   private readonly TableClient modes;
   private readonly TableClient levels;
   private readonly TableClient triggers;
-  private readonly TableClient matches;
+  private readonly MatchMetadataDao matches;
 
-  public MatchService(ILogger<MatchService> logger)
+  public MatchService(ILogger<MatchService> logger, MatchMetadataDao matches)
   {
     this.logger = logger;
+    this.matches = matches;
     var uri = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_URI");
     var connectionString = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
     var tables = uri != null
@@ -38,7 +39,6 @@ public class MatchService
     modes = tables.GetTableClient("GameModes");
     levels = tables.GetTableClient("GameLevels");
     triggers = tables.GetTableClient("Triggers");
-    matches = tables.GetTableClient("Matches");
   }
   public async Task<MatchDto> CreateMatch(MatchConfiguration configuration)
   {
@@ -68,8 +68,7 @@ public class MatchService
     try
     {
       await blobClient.UploadAsync(BinaryData.FromObjectAsJson(match), true);
-      await matches.CreateIfNotExistsAsync();
-      await matches.AddEntityAsync(new MatchMetadataEntity
+      await matches.Add(new MatchMetadataEntity
       {
         PartitionKey = configuration.TitleVersionId,
         RowKey = $"{DateTime.MaxValue.Ticks - startedAt.UtcTicks:D19}-{match.Id}",

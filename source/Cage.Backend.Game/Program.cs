@@ -21,6 +21,7 @@ builder.Services.AddCors(options =>
 // https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/webapplication?view=aspnetcore-10.0#add-services
 builder.Services.AddHttpLogging(options => { });
 builder.Services.AddScoped<InfoService>();
+builder.Services.AddSingleton<MatchMetadataDao>();
 builder.Services.AddScoped<MatchService>();
 
 var app = builder.Build();

@@ -15,7 +15,9 @@ namespace Cage.Backend.Game.Tests;
 
 public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
 {
-  private readonly HttpClient httpClient;
+  private readonly WebApplicationFactory<Program> factory;
+  private WebApplicationFactory<Program> testFactory = null!;
+  private HttpClient httpClient = null!;
   private EndpointTestDao dao = null!;
 
   // https://testcontainers.com/guides/getting-started-with-testcontainers-for-dotnet/
@@ -30,18 +32,22 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
     Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
     dao = new EndpointTestDao(azuriteContainer.GetConnectionString());
+    testFactory = factory.WithWebHostBuilder(_ => { });
+    httpClient = testFactory.CreateClient();
   }
 
-  public Task DisposeAsync()
+  public async Task DisposeAsync()
   {
+    httpClient.Dispose();
+    await testFactory.DisposeAsync();
     Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", null);
     Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", null);
-    return azuriteContainer.DisposeAsync().AsTask();
+    await azuriteContainer.DisposeAsync();
   }
 
   public MatchEndpointTests(WebApplicationFactory<Program> factory)
   {
-    httpClient = factory.CreateClient();
+    this.factory = factory;
   }
 
   [Fact]
@@ -145,6 +151,37 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     Assert.Equal(configuration.GameModeId, metadata.GameModeId);
     Assert.Equal(configuration.GameLevelId, metadata.GameLevelId);
     Assert.InRange(metadata.StartedAt, before, DateTimeOffset.UtcNow);
+  }
+
+  [Fact]
+  public async Task CreatesMatchMetadataTableWhenMissing()
+  {
+    // GIVEN
+    var configuration = await AddMatchData();
+    await dao.DeleteMatchesTable();
+
+    // WHEN
+    var response = await httpClient.PostAsJsonAsync("/matches", configuration);
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    Assert.Single(dao.ReadMatchMetadata(configuration.TitleVersionId));
+  }
+
+  [Fact]
+  public async Task CreatesMatchesConcurrentlyWhenMetadataTableIsMissing()
+  {
+    // GIVEN
+    var configuration = await AddMatchData();
+    await dao.DeleteMatchesTable();
+
+    // WHEN
+    var responses = await Task.WhenAll(
+        httpClient.PostAsJsonAsync("/matches", configuration),
+        httpClient.PostAsJsonAsync("/matches", configuration));
+
+    // THEN
+    Assert.All(responses, response => Assert.Equal(HttpStatusCode.Created, response.StatusCode));
   }
 
   [Fact]
