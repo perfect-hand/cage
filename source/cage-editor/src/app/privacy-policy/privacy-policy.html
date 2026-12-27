@@ -2,7 +2,7 @@
   <section class="content-section">
     <p><a routerLink="/">Back to CaGE Editor</a></p>
     <h1 class="title">Privacy policy</h1>
-    <p>Last updated: 8 December 2026</p>
+    <p>Last updated: 27 December 2026</p>
 
     <h2>Controller</h2>
     <p>
@@ -41,8 +41,10 @@
       </li>
       <li>
         <strong>Game service data.</strong> When a match is created, the game service generates a
-        match identifier and stores a JSON record containing that identifier. The current
-        implementation does not include player details in that record.
+        match identifier and stores the match configuration and simulation state, including player
+        identifiers, types, teams, and deck selections, in a JSON record. It also stores the start
+        time, title version, game mode, game level, and match identifier as metadata for match
+        history, which is visible to members of the title's organization.
       </li>
       <li>
         <strong>Technical and diagnostic data.</strong> Microsoft Azure and the application’s
@@ -64,8 +66,8 @@
     <h2>Storage and service providers</h2>
     <p>
       All Azure resources used by CaGE are deployed in the Germany West Central region. The editor
-      stores its application records in Azure Table Storage, and the game service stores match
-      records in Azure Blob Storage. Microsoft Entra External ID provides sign-in. The tenant’s
+      stores its application records and match history metadata in Azure Table Storage, and the game
+      service stores match records in Azure Blob Storage. Microsoft Entra External ID provides sign-in. The tenant’s
       country/region is Germany, and its “Data location (Primary Copy)” property is “EU Model Clause
       compliant datacenters.” These tenant properties are separate from the Azure resource region.
       Azure residency commitments and exceptions vary by service. See Microsoft’s
@@ -102,8 +104,9 @@
       Some content can be deleted through the application, but deleting versioned content may not
       remove it while it is needed by other versions. The application does not provide a dedicated
       account-deletion flow; contact the operator if you want account data removed. The current
-      application does not automatically delete match records; they remain in Azure Blob Storage
-      until deleted. Blob soft delete and versioning are disabled, and no backups are configured.
+      application does not automatically delete match records or history metadata; they remain in
+      Azure Blob Storage and Azure Table Storage respectively until deleted. Blob soft delete and
+      versioning are disabled, and no backups are configured.
       Diagnostic data in the Log Analytics workspace is retained for no more than 90 days.
     </p>
 

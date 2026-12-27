@@ -1,0 +1,39 @@
+<main class="content-panel">
+  <section class="content-section">
+    <div class="section-header">
+      <h2>Match history</h2>
+    </div>
+    <p>Showing up to the 100 most recent matches for this version.</p>
+    @if (isLoading()) {
+      <div class="loading-state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        <span>Loading match history...</span>
+      </div>
+    } @else if (loadFailed()) {
+      <p class="field-error" role="alert">Could not load match history.</p>
+    } @else if (matches().length === 0) {
+      <p>No matches yet.</p>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Started</th>
+            <th scope="col">Game mode</th>
+            <th scope="col">Game level</th>
+            <th scope="col">Match ID</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (match of matches(); track match.id) {
+            <tr>
+              <td>{{ match.startedAt | date: 'medium' }}</td>
+              <td>{{ modeName(match.gameModeId) }}</td>
+              <td>{{ levelName(match.gameLevelId) }}</td>
+              <td>{{ match.id }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</main>

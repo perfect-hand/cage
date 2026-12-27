@@ -7,6 +7,7 @@ using Cage.Backend.Editor.Card;
 using Cage.Backend.Editor.DeckList;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.GameLevel;
+using Cage.Backend.Editor.Match;
 using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
 using Cage.Backend.Editor.Title;
@@ -31,6 +32,7 @@ public class EndpointTestDao
   private readonly TableClient cardSetsTableClient;
   private readonly TableClient cardsTableClient;
   private readonly TableClient deckListsTableClient;
+  private readonly TableClient matchesTableClient;
 
   public EndpointTestDao(string connectionString)
   {
@@ -48,6 +50,7 @@ public class EndpointTestDao
     tableServiceClient.CreateTableIfNotExists(CardSetDao.CardSetsTableName);
     tableServiceClient.CreateTableIfNotExists(CardDao.CardsTableName);
     tableServiceClient.CreateTableIfNotExists(DeckListDao.DeckListsTableName);
+    tableServiceClient.CreateTableIfNotExists(MatchDao.TableName);
     attributesTableClient = tableServiceClient.GetTableClient(AttributeDao.AttributesTableName);
     tagsTableClient = tableServiceClient.GetTableClient(TagDao.TagsTableName);
     gameModesTableClient = tableServiceClient.GetTableClient(GameModeDao.GameModesTableName);
@@ -61,6 +64,20 @@ public class EndpointTestDao
     usersInOrganizationTableClient = tableServiceClient.GetTableClient(OrganizationDao.UsersInOrganizationTableName);
     titlesTableClient = tableServiceClient.GetTableClient(TitleDao.TitlesTableName);
     titleVersionsTableClient = tableServiceClient.GetTableClient(TitleVersionDao.TitleVersionsTableName);
+    matchesTableClient = tableServiceClient.GetTableClient(MatchDao.TableName);
+  }
+
+  public async Task AddMatch(string versionId, string id, DateTimeOffset startedAt, string modeId, string levelId)
+  {
+    await matchesTableClient.AddEntityAsync(new MatchMetadataEntity
+    {
+      PartitionKey = versionId,
+      RowKey = $"{DateTime.MaxValue.Ticks - startedAt.UtcTicks:D19}-{id}",
+      MatchId = id,
+      StartedAt = startedAt,
+      GameModeId = modeId,
+      GameLevelId = levelId
+    });
   }
 
   public async Task<OrganizationEntity> AddOrganization(string name)

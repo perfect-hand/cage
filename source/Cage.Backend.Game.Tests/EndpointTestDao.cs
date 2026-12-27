@@ -17,6 +17,7 @@ public class EndpointTestDao
   private readonly TableClient cards;
   private readonly TableClient deckLists;
   private readonly TableClient triggers;
+  private readonly TableClient matches;
   private readonly BlobServiceClient blobs;
 
   public EndpointTestDao(string connectionString)
@@ -31,6 +32,7 @@ public class EndpointTestDao
     cards = CreateTableClient(tables, "Cards");
     deckLists = CreateTableClient(tables, "DeckLists");
     triggers = CreateTableClient(tables, "Triggers");
+    matches = CreateTableClient(tables, "Matches");
   }
 
   private static TableClient CreateTableClient(TableServiceClient tables, string name)
@@ -80,4 +82,7 @@ public class EndpointTestDao
     var content = await blob.DownloadContentAsync();
     return content.Value.Content.ToObjectFromJson<MatchDto>() ?? throw new JsonException("Invalid match.");
   }
+
+  public List<MatchMetadataEntity> ReadMatchMetadata(string versionId) =>
+      matches.Query<MatchMetadataEntity>(entity => entity.PartitionKey == versionId).ToList();
 }
