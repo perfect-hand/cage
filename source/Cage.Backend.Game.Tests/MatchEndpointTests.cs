@@ -154,37 +154,6 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
   }
 
   [Fact]
-  public async Task CreatesMatchMetadataTableWhenMissing()
-  {
-    // GIVEN
-    var configuration = await AddMatchData();
-    await dao.DeleteMatchesTable();
-
-    // WHEN
-    var response = await httpClient.PostAsJsonAsync("/matches", configuration);
-
-    // THEN
-    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    Assert.Single(dao.ReadMatchMetadata(configuration.TitleVersionId));
-  }
-
-  [Fact]
-  public async Task CreatesMatchesConcurrentlyWhenMetadataTableIsMissing()
-  {
-    // GIVEN
-    var configuration = await AddMatchData();
-    await dao.DeleteMatchesTable();
-
-    // WHEN
-    var responses = await Task.WhenAll(
-        httpClient.PostAsJsonAsync("/matches", configuration),
-        httpClient.PostAsJsonAsync("/matches", configuration));
-
-    // THEN
-    Assert.All(responses, response => Assert.Equal(HttpStatusCode.Created, response.StatusCode));
-  }
-
-  [Fact]
   public async Task ReturnsInitializedMatch()
   {
     // GIVEN

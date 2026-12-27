@@ -6,8 +6,6 @@ namespace Cage.Backend.Game.Match;
 public class MatchMetadataDao
 {
   private readonly TableClient matches;
-  private readonly SemaphoreSlim initializationLock = new(1, 1);
-  private bool initialized;
 
   public MatchMetadataDao()
   {
@@ -17,24 +15,8 @@ public class MatchMetadataDao
         ? new TableServiceClient(new Uri(uri), new DefaultAzureCredential())
         : new TableServiceClient(connectionString);
     matches = tables.GetTableClient("Matches");
+    matches.CreateIfNotExists();
   }
 
-  public async Task Add(MatchMetadataEntity match)
-  {
-    await initializationLock.WaitAsync();
-    try
-    {
-      if (!initialized)
-      {
-        await matches.CreateIfNotExistsAsync();
-        initialized = true;
-      }
-    }
-    finally
-    {
-      initializationLock.Release();
-    }
-
-    await matches.AddEntityAsync(match);
-  }
+  public async Task Add(MatchMetadataEntity match) => await matches.AddEntityAsync(match);
 }

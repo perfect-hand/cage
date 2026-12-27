@@ -85,6 +85,4 @@ public class EndpointTestDao
 
   public List<MatchMetadataEntity> ReadMatchMetadata(string versionId) =>
       matches.Query<MatchMetadataEntity>(entity => entity.PartitionKey == versionId).ToList();
-
-  public async Task DeleteMatchesTable() => await matches.DeleteAsync();
 }
