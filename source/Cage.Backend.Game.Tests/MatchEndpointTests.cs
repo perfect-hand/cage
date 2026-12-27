@@ -20,7 +20,9 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
 
   // https://testcontainers.com/guides/getting-started-with-testcontainers-for-dotnet/
   // https://testcontainers.com/modules/azurite/?language=dotnet
-  private readonly AzuriteContainer azuriteContainer = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.37.0").Build();
+  private readonly AzuriteContainer azuriteContainer = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.37.0")
+      .WithCommand("--skipApiVersionCheck")
+      .Build();
 
   public async Task InitializeAsync()
   {
@@ -135,6 +137,7 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     var response = await httpClient.PostAsJsonAsync("/matches", configuration);
 
     // THEN
+    Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
     var match = await response.Content.ReadFromJsonAsync<MatchDto>();
     Assert.NotNull(match);
     var metadata = Assert.Single(dao.ReadMatchMetadata(configuration.TitleVersionId));

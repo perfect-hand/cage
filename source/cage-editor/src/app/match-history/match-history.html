@@ -3,7 +3,10 @@
     <div class="section-header">
       <h2>Match history</h2>
     </div>
-    <p>Showing up to the 100 most recent matches for this version.</p>
+    <p>
+      Showing up to the 100 most recent matches for this version. Matches created before match
+      history was introduced are not shown.
+    </p>
     @if (isLoading()) {
       <div class="loading-state" aria-live="polite">
         <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
