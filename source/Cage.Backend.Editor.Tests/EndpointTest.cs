@@ -21,7 +21,7 @@ public abstract class EndpointTest : IAsyncLifetime
 
   // https://testcontainers.com/guides/getting-started-with-testcontainers-for-dotnet/
   // https://testcontainers.com/modules/azurite/?language=dotnet
-  protected readonly AzuriteContainer azuriteContainer = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.37.0").Build();
+  protected readonly AzuriteContainer azuriteContainer = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0").Build();
 
   public virtual async Task InitializeAsync()
   {

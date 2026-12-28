@@ -22,8 +22,7 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
 
   // https://testcontainers.com/guides/getting-started-with-testcontainers-for-dotnet/
   // https://testcontainers.com/modules/azurite/?language=dotnet
-  private readonly AzuriteContainer azuriteContainer = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.37.0")
-      .WithCommand("--skipApiVersionCheck")
+  private readonly AzuriteContainer azuriteContainer = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0")
       .Build();
 
   public async Task InitializeAsync()
