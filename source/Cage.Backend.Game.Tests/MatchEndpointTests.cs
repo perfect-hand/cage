@@ -25,7 +25,7 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
   private readonly AzuriteContainer azuriteContainer = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0")
       .Build();
 
-  public async Task InitializeAsync()
+  public async ValueTask InitializeAsync()
   {
     await azuriteContainer.StartAsync();
     Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
@@ -35,7 +35,7 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
     httpClient = testFactory.CreateClient();
   }
 
-  public async Task DisposeAsync()
+  public async ValueTask DisposeAsync()
   {
     httpClient.Dispose();
     await testFactory.DisposeAsync();

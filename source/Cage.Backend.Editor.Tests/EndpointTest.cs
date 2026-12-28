@@ -23,16 +23,16 @@ public abstract class EndpointTest : IAsyncLifetime
   // https://testcontainers.com/modules/azurite/?language=dotnet
   protected readonly AzuriteContainer azuriteContainer = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0").Build();
 
-  public virtual async Task InitializeAsync()
+  public virtual async ValueTask InitializeAsync()
   {
     await azuriteContainer.StartAsync();
     Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
     testDao = new EndpointTestDao(azuriteContainer.GetConnectionString());
   }
 
-  public virtual Task DisposeAsync()
+  public virtual ValueTask DisposeAsync()
   {
-    return azuriteContainer.DisposeAsync().AsTask();
+    return azuriteContainer.DisposeAsync();
   }
 
   protected EndpointTest(WebApplicationFactory<Program> factory)
