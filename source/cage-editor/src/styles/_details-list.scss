@@ -1,0 +1,25 @@
+.details-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--app-space-sm) var(--app-space-lg);
+  margin: 0;
+}
+
+.details-list dt {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.details-list dd {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .details-list {
+    grid-template-columns: 1fr;
+    gap: var(--app-space-xs);
+  }
+
+  .details-list dd:not(:last-child) {
+    margin-bottom: var(--app-space-sm);
+  }
+}

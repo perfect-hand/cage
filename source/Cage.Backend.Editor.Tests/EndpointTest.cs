@@ -27,6 +27,7 @@ public abstract class EndpointTest : IAsyncLifetime
   {
     await azuriteContainer.StartAsync();
     Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
+    Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
     testDao = new EndpointTestDao(azuriteContainer.GetConnectionString());
   }
 

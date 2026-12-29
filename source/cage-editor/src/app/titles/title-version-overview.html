@@ -14,7 +14,7 @@
     } @else if (notFound()) {
       <p>Title version not found.</p>
     } @else if (version(); as version) {
-      <dl class="version-details">
+      <dl class="details-list">
         <dt>Created</dt>
         <dd>{{ version.createdAt | date: 'medium' }}</dd>
 

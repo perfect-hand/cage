@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnChanges, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { DeckListDto } from '../deck-lists/deck-lists-model';
@@ -15,7 +16,7 @@ import { MatchConfigurationDto, MatchDto } from './test-match-model';
 
 @Component({
   selector: 'test-match',
-  imports: [MatButtonModule, MatProgressSpinnerModule],
+  imports: [MatButtonModule, MatProgressSpinnerModule, RouterLink],
   templateUrl: './test-match.html',
   changeDetection: ChangeDetectionStrategy.Eager,
 })

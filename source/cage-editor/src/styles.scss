@@ -5,6 +5,7 @@
 // custom components at https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
 @use 'styles/layout';
+@use 'styles/details-list';
 
 html {
   height: 100%;

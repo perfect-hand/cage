@@ -53,7 +53,9 @@
         </div>
       </form>
       @if (matchId()) {
-        <p role="status">Test match started. Match ID: {{ matchId() }}</p>
+        <p role="status">Test match started. Match ID: {{ matchId() }}.
+          <a [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'match-history', matchId()]">View match details</a>
+        </p>
       }
     }
   </section>

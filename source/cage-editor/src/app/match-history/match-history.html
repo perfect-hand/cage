@@ -29,7 +29,9 @@
               <td>{{ match.startedAt | date: 'medium' }}</td>
               <td>{{ modeName(match.gameModeId) }}</td>
               <td>{{ levelName(match.gameLevelId) }}</td>
-              <td>{{ match.id }}</td>
+              <td>
+                <a [routerLink]="[match.id]">{{ match.id }}</a>
+              </td>
             </tr>
           }
         </tbody>

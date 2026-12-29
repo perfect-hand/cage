@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, input, OnChanges, signal } from '@angular/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { GameLevelDto } from '../game-levels/game-levels-model';
 import { GameLevelsService } from '../game-levels/game-levels-service';
@@ -11,7 +12,7 @@ import { MatchHistoryDto } from './match-history-model';
 
 @Component({
   selector: 'match-history',
-  imports: [DatePipe, MatProgressSpinnerModule],
+  imports: [DatePipe, MatProgressSpinnerModule, RouterLink],
   templateUrl: './match-history.html',
   changeDetection: ChangeDetectionStrategy.Eager,
 })
