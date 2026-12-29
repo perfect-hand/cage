@@ -1,4 +1,5 @@
 using Azure.Data.Tables;
+using Azure.Storage.Blobs;
 using System.Text.Json;
 using Cage.Backend.Editor.Attribute;
 using Cage.Backend.Editor.CardType;
@@ -34,8 +35,11 @@ public class EndpointTestDao
   private readonly TableClient deckListsTableClient;
   private readonly TableClient matchesTableClient;
 
+  private readonly BlobServiceClient blobServiceClient;
+
   public EndpointTestDao(string connectionString)
   {
+    blobServiceClient = new BlobServiceClient(connectionString);
     var tableServiceClient = new TableServiceClient(connectionString);
     tableServiceClient.CreateTableIfNotExists(OrganizationDao.OrganizationsTableName);
     tableServiceClient.CreateTableIfNotExists(OrganizationDao.UsersInOrganizationTableName);
@@ -78,6 +82,12 @@ public class EndpointTestDao
       GameModeId = modeId,
       GameLevelId = levelId
     });
+  }
+
+  public async Task AddMatchBlob(string id, string json)
+  {
+    var container = await blobServiceClient.CreateBlobContainerAsync(MatchDao.ContainerName(id));
+    await container.Value.GetBlobClient(MatchDao.BlobName).UploadAsync(BinaryData.FromString(json), true);
   }
 
   public async Task<OrganizationEntity> AddOrganization(string name)

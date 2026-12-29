@@ -35,6 +35,7 @@ import { DeckLists } from './deck-lists/deck-lists';
 import { DeckListForm } from './deck-lists/deck-list-form';
 import { TestMatch } from './test-match/test-match';
 import { MatchHistory } from './match-history/match-history';
+import { MatchDetails } from './match-history/match-details';
 
 export const routes: Routes = [
   { path: 'privacy-policy', component: PrivacyPolicy },
@@ -80,6 +81,10 @@ export const routes: Routes = [
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/match-history',
         component: MatchHistory,
+      },
+      {
+        path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/match-history/:matchId',
+        component: MatchDetails,
       },
       {
         path: 'organizations/:organizationId/titles/:titleId/versions/:versionId/game-modes',

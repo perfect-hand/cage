@@ -83,6 +83,75 @@ public class MatchEndpointTests : EndpointTest, IClassFixture<WebApplicationFact
     Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
   }
 
+  [Fact]
+  public async Task ReturnsMatchDetails()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    var startedAt = DateTimeOffset.UtcNow;
+    await testDao.AddMatch(versionId, "match-1", startedAt, "mode", "level");
+    await testDao.AddMatchBlob("match-1", "{\"entityManager\":{\"entities\":[]},\"eventManager\":{\"handledEvents\":[]}}");
+
+    // WHEN
+    var response = await httpClient.GetAsync(Path(organizationId, titleId, versionId) + "/match-1");
+
+    // THEN
+    Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    var match = await response.Content.ReadFromJsonAsync<MatchDetailsDto>();
+    Assert.NotNull(match);
+    Assert.Equal("match-1", match.Id);
+    Assert.Equal("mode", match.GameModeId);
+    Assert.Equal("level", match.GameLevelId);
+    Assert.Equal(startedAt, match.StartedAt);
+    Assert.True(match.Match.GetProperty("entityManager").TryGetProperty("entities", out _));
+  }
+
+  [Fact]
+  public async Task ReturnsNotFoundForUnknownMatch()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+
+    // WHEN
+    var response = await httpClient.GetAsync(Path(organizationId, titleId, versionId) + "/missing");
+
+    // THEN
+    Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task RejectsUnauthenticatedMatchDetails()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+
+    // WHEN
+    var response = await unauthorizedHttpClient.GetAsync(Path(organizationId, titleId, versionId) + "/match-1");
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task RejectsMatchDetailsInForeignOrganization()
+  {
+    // GIVEN
+    var organizationId = Guid.NewGuid().ToString();
+    var titleId = await testDao.AddTitle(organizationId, "Foreign");
+    var versionId = testDao.GetInitialVersionId(titleId);
+    await testDao.AddMatch(versionId, "match-1", DateTimeOffset.UtcNow, "mode", "level");
+    await testDao.AddMatchBlob("match-1", "{}");
+
+    // WHEN
+    var response = await httpClient.GetAsync(Path(organizationId, titleId, versionId) + "/match-1");
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+  }
+
   private static string Path(string organizationId, string titleId, string versionId) =>
       $"/organizations/{organizationId}/titles/{titleId}/versions/{versionId}/matches";
 }

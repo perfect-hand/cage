@@ -1,0 +1,85 @@
+<main class="content-panel">
+  <section class="content-section">
+    <div class="section-header">
+      <h2>Match details</h2>
+    </div>
+    <p>
+      <a [routerLink]="['/organizations', organizationId(), 'titles', titleId(), 'versions', versionId(), 'match-history']">
+        Back to match history
+      </a>
+    </p>
+    @if (isLoading()) {
+      <div class="loading-state" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28"></mat-progress-spinner>
+        <span>Loading match details...</span>
+      </div>
+    } @else if (notFound()) {
+      <p class="field-error" role="alert">Match not found.</p>
+    } @else if (loadFailed()) {
+      <p class="field-error" role="alert">Could not load match details.</p>
+    } @else if (details(); as details) {
+      <dl class="details-list">
+        <dt>Match ID</dt>
+        <dd>{{ details.id }}</dd>
+        <dt>Started</dt>
+        <dd>{{ details.startedAt | date: 'medium' }}</dd>
+        <dt>Game mode</dt>
+        <dd>{{ modeName() }}</dd>
+        <dt>Game level</dt>
+        <dd>{{ levelName() }}</dd>
+      </dl>
+
+      <h3>Entities</h3>
+      @if (details.match.entityManager.entities.length === 0) {
+        <p>No entities.</p>
+      } @else {
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Attributes</th>
+              <th scope="col">Tags</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entity of details.match.entityManager.entities; track entity.id) {
+              <tr>
+                <td>{{ entity.id }}</td>
+                <td>
+                  @for (attribute of entity.attributes | keyvalue; track attribute.key) {
+                    <div>{{ attribute.key }}: {{ formatValue(attribute.value) }}</div>
+                  }
+                </td>
+                <td>{{ entity.tags.join(', ') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      <h3>Event log</h3>
+      @if (details.match.eventManager.handledEvents.length === 0) {
+        <p>No events.</p>
+      } @else {
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Event</th>
+              <th scope="col">Properties</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (event of details.match.eventManager.handledEvents; track $index) {
+              <tr>
+                <td>{{ $index + 1 }}</td>
+                <td>{{ event.$type }}</td>
+                <td>{{ formatEvent(event) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  </section>
+</main>

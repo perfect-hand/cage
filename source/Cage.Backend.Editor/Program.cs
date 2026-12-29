@@ -91,6 +91,7 @@ organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}", 
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/read-only", SetTitleVersionReadOnly);
 organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}", DeleteTitleVersion);
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/matches", GetRecentMatches);
+organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/matches/{matchId}", GetMatch);
 
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/attributes", GetAllVersionAttributes);
 organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/attributes", CreateVersionAttribute);
@@ -146,6 +147,19 @@ static async Task<IResult> GetRecentMatches(MatchService matchService, string or
   try
   {
     return TypedResults.Ok(await matchService.ReadRecent(organizationId, titleId, versionId, GetUser(httpContext)));
+  }
+  catch (UnauthorizedAccessException)
+  {
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+  }
+}
+
+static async Task<IResult> GetMatch(MatchService matchService, string organizationId, string titleId, string versionId, string matchId, HttpContext httpContext)
+{
+  try
+  {
+    var match = await matchService.Read(organizationId, titleId, versionId, matchId, GetUser(httpContext));
+    return match is null ? TypedResults.NotFound() : TypedResults.Ok(match);
   }
   catch (UnauthorizedAccessException)
   {
