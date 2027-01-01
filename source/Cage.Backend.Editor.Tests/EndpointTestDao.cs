@@ -1,5 +1,4 @@
 using Azure.Data.Tables;
-using Azure.Storage.Blobs;
 using System.Text.Json;
 using Cage.Backend.Editor.Attribute;
 using Cage.Backend.Editor.CardType;
@@ -8,7 +7,6 @@ using Cage.Backend.Editor.Card;
 using Cage.Backend.Editor.DeckList;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.GameLevel;
-using Cage.Backend.Editor.Match;
 using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
 using Cage.Backend.Editor.Title;
@@ -33,13 +31,9 @@ public class EndpointTestDao
   private readonly TableClient cardSetsTableClient;
   private readonly TableClient cardsTableClient;
   private readonly TableClient deckListsTableClient;
-  private readonly TableClient matchesTableClient;
-
-  private readonly BlobServiceClient blobServiceClient;
 
   public EndpointTestDao(string connectionString)
   {
-    blobServiceClient = new BlobServiceClient(connectionString);
     var tableServiceClient = new TableServiceClient(connectionString);
     tableServiceClient.CreateTableIfNotExists(OrganizationDao.OrganizationsTableName);
     tableServiceClient.CreateTableIfNotExists(OrganizationDao.UsersInOrganizationTableName);
@@ -54,7 +48,6 @@ public class EndpointTestDao
     tableServiceClient.CreateTableIfNotExists(CardSetDao.CardSetsTableName);
     tableServiceClient.CreateTableIfNotExists(CardDao.CardsTableName);
     tableServiceClient.CreateTableIfNotExists(DeckListDao.DeckListsTableName);
-    tableServiceClient.CreateTableIfNotExists(MatchDao.TableName);
     attributesTableClient = tableServiceClient.GetTableClient(AttributeDao.AttributesTableName);
     tagsTableClient = tableServiceClient.GetTableClient(TagDao.TagsTableName);
     gameModesTableClient = tableServiceClient.GetTableClient(GameModeDao.GameModesTableName);
@@ -68,26 +61,6 @@ public class EndpointTestDao
     usersInOrganizationTableClient = tableServiceClient.GetTableClient(OrganizationDao.UsersInOrganizationTableName);
     titlesTableClient = tableServiceClient.GetTableClient(TitleDao.TitlesTableName);
     titleVersionsTableClient = tableServiceClient.GetTableClient(TitleVersionDao.TitleVersionsTableName);
-    matchesTableClient = tableServiceClient.GetTableClient(MatchDao.TableName);
-  }
-
-  public async Task AddMatch(string versionId, string id, DateTimeOffset startedAt, string modeId, string levelId)
-  {
-    await matchesTableClient.AddEntityAsync(new MatchMetadataEntity
-    {
-      PartitionKey = versionId,
-      RowKey = $"{DateTime.MaxValue.Ticks - startedAt.UtcTicks:D19}-{id}",
-      MatchId = id,
-      StartedAt = startedAt,
-      GameModeId = modeId,
-      GameLevelId = levelId
-    });
-  }
-
-  public async Task AddMatchBlob(string id, string json)
-  {
-    var container = await blobServiceClient.CreateBlobContainerAsync(MatchDao.ContainerName(id));
-    await container.Value.GetBlobClient(MatchDao.BlobName).UploadAsync(BinaryData.FromString(json), true);
   }
 
   public async Task<OrganizationEntity> AddOrganization(string name)

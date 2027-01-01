@@ -2,7 +2,7 @@
 
 ## Overview
 
-* Microsoft Entra External Id tenant (+ 2 app registrations)
+* Microsoft Entra External Id tenant (+ 3 app registrations)
 * Function App (+ storage account, application insights)
 
 ## Naming Conventions
@@ -52,17 +52,19 @@ All of our resources are created in the Germany West Central region, if possible
 * Environment variable CAGE_BLOB_STORAGE_URI set on game backend (e.g.https://cagegamedevst.blob.core.windows.net/)
 * Environment variable CAGE_TABLE_STORAGE_URI set on both editor and game backends (e.g. https://cageeditordevst.table.core.windows.net/)
 
-## Entra App Registration (Backend)
+## Entra App Registrations (Editor Backend and Game Backend)
 
+Create a separate registration for each backend:
 * Supported account types: Single tenant only
 * Expose an API - Scope: e.g. user_impersonation
 * Expose an API - Authorized client applications: Entra App Registration (Frontend), see below
+* Replace the placeholder game backend application (client) ID in `source/Cage.Backend.Game/Program.cs` and `source/cage-editor/src/app/auth-service.ts` with the game registration's ID.
 
 ## Entra App Registration (Frontend)
 
 * Supported account types: Single tenant only
 * Redirect URI: Single page application (both localhost and Static Web App URL)
-* API permissions - Configured permissions: My APIs - Entra App Registration (Frontend) - delegated permissions - user_impersonation
+* API permissions - Configured permissions: My APIs - both backend registrations - delegated permissions - user_impersonation
 
 ## Static Web App
 

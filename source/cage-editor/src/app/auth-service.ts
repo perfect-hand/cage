@@ -12,8 +12,10 @@ import {
   LogLevel,
   PublicClientApplication,
 } from '@azure/msal-browser';
-
 import { ToastService } from './toast-service';
+
+const editorScope = 'api://a6791fa3-10da-4339-8097-ba31b7245e02/user_impersonation';
+const gameScope = 'api://2ebc4419-dfb5-4db4-bf12-357ea2612167/user_impersonation';
 
 @Service()
 export class AuthService {
@@ -22,10 +24,11 @@ export class AuthService {
 
   private readonly _accountId = signal('');
   private readonly _userName = signal('');
-  private readonly _accessToken = signal('');
+  private readonly _editorAccessToken = signal<AuthenticationResult | null>(null);
+  private readonly _gameAccessToken = signal<AuthenticationResult | null>(null);
 
   readonly userName = this._userName.asReadonly();
-  readonly isSignedIn = computed(() => this._accessToken() !== '');
+  readonly isSignedIn = computed(() => this._editorAccessToken() !== null);
 
   async initialize(): Promise<void> {
     /**
@@ -103,29 +106,18 @@ export class AuthService {
   }
 
   private async showWelcomeMessageAndAcquireToken(account: AccountInfo): Promise<void> {
+    if (this._accountId() !== account.homeAccountId) {
+      this._editorAccessToken.set(null);
+      this._gameAccessToken.set(null);
+    }
     this._accountId.set(account.homeAccountId);
     this.msalInstance.setActiveAccount(account);
     this._userName.set(account.username);
 
     try {
-      const token = await this.getAccessToken();
-
-      if (token) {
-        this._accessToken.set(token);
-      } else {
-        console.error('Failed to acquire access token.');
-        this.toastService.showError('Authentication failed. Please sign in again.');
-      }
+      if (!await this.getEditorAccessToken()) return;
+      if (!await this.getGameAccessToken()) return;
     } catch (error) {
-      if (error instanceof InteractionRequiredAuthError) {
-        const request = {
-          scopes: ['api://a6791fa3-10da-4339-8097-ba31b7245e02/user_impersonation'],
-        };
-
-        await this.msalInstance.acquireTokenRedirect(request);
-        return;
-      }
-
       console.error('Failed to acquire access token.', error);
       this.toastService.showError('Authentication failed. Please sign in again.');
     }
@@ -139,7 +131,8 @@ export class AuthService {
      * https://learn.microsoft.com/entra/identity-platform/permissions-consent-overview#openid-connect-scopes
      */
     const loginRequest = {
-      scopes: ['api://a6791fa3-10da-4339-8097-ba31b7245e02/user_impersonation'],
+      scopes: [editorScope],
+      extraScopesToConsent: [gameScope],
     };
 
     await this.msalInstance.loginRedirect(loginRequest);
@@ -155,11 +148,12 @@ export class AuthService {
     });
   }
 
-  async getAccessToken(): Promise<string | null> {
+  private async getAccessToken(scope: string): Promise<string | null> {
     // Check if already available in service.
-    const cachedAccessToken = this._accessToken()
-    if (cachedAccessToken) {
-      return cachedAccessToken
+    const cache = scope === editorScope ? this._editorAccessToken : this._gameAccessToken;
+    const cachedAccessToken = cache();
+    if (cachedAccessToken?.expiresOn && cachedAccessToken.expiresOn.getTime() > Date.now() + 5 * 60 * 1000) {
+      return cachedAccessToken.accessToken;
     }
 
     // Try to retrieve from MSAL token cache.
@@ -168,10 +162,30 @@ export class AuthService {
     }
 
     const request = {
-      scopes: ['api://a6791fa3-10da-4339-8097-ba31b7245e02/user_impersonation'],
+      scopes: [scope],
     };
 
-    const tokenResponse = await this.msalInstance.acquireTokenSilent(request);
-    return tokenResponse.accessToken;
+    try {
+      const tokenResponse = await this.msalInstance.acquireTokenSilent(request);
+      cache.set(tokenResponse);
+      return tokenResponse.accessToken;
+    } catch (error) {
+      if (error instanceof InteractionRequiredAuthError) {
+        await this.msalInstance.acquireTokenRedirect({
+          ...request,
+          ...(scope === editorScope ? { extraScopesToConsent: [gameScope] } : {}),
+        });
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  async getEditorAccessToken(): Promise<string | null> {
+    return this.getAccessToken(editorScope);
+  }
+
+  async getGameAccessToken(): Promise<string | null> {
+    return this.getAccessToken(gameScope);
   }
 }

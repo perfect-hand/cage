@@ -6,7 +6,6 @@ using Cage.Backend.Editor.DeckList;
 using Cage.Backend.Editor.GameMode;
 using Cage.Backend.Editor.GameLevel;
 using Cage.Backend.Editor.Info;
-using Cage.Backend.Editor.Match;
 using Cage.Backend.Editor.Organization;
 using Cage.Backend.Editor.Tag;
 using Cage.Backend.Editor.Title;
@@ -63,7 +62,6 @@ builder.Services.AddScoped<GameLevelService>();
 builder.Services.AddScoped<CardTypeService>();
 builder.Services.AddScoped<CardService>();
 builder.Services.AddScoped<DeckListService>();
-builder.Services.AddScoped<MatchService>();
 
 var app = builder.Build();
 app.UseHttpsRedirection();
@@ -90,8 +88,6 @@ organizations.MapPost("/{organizationId}/titles/{titleId}/versions", CreateTitle
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}", RenameTitleVersion);
 organizations.MapPut("/{organizationId}/titles/{titleId}/versions/{versionId}/read-only", SetTitleVersionReadOnly);
 organizations.MapDelete("/{organizationId}/titles/{titleId}/versions/{versionId}", DeleteTitleVersion);
-organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/matches", GetRecentMatches);
-organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/matches/{matchId}", GetMatch);
 
 organizations.MapGet("/{organizationId}/titles/{titleId}/versions/{versionId}/attributes", GetAllVersionAttributes);
 organizations.MapPost("/{organizationId}/titles/{titleId}/versions/{versionId}/attributes", CreateVersionAttribute);
@@ -140,31 +136,6 @@ static async Task<IResult> GetInfo(InfoService infoService)
 {
   var info = infoService.GetInfo();
   return TypedResults.Ok(info);
-}
-
-static async Task<IResult> GetRecentMatches(MatchService matchService, string organizationId, string titleId, string versionId, HttpContext httpContext)
-{
-  try
-  {
-    return TypedResults.Ok(await matchService.ReadRecent(organizationId, titleId, versionId, GetUser(httpContext)));
-  }
-  catch (UnauthorizedAccessException)
-  {
-    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
-  }
-}
-
-static async Task<IResult> GetMatch(MatchService matchService, string organizationId, string titleId, string versionId, string matchId, HttpContext httpContext)
-{
-  try
-  {
-    var match = await matchService.Read(organizationId, titleId, versionId, matchId, GetUser(httpContext));
-    return match is null ? TypedResults.NotFound() : TypedResults.Ok(match);
-  }
-  catch (UnauthorizedAccessException)
-  {
-    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
-  }
 }
 
 static async Task<IResult> GetAllOrganizations(OrganizationService organizationService, HttpContext httpContext)

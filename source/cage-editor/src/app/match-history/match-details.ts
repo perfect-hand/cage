@@ -4,6 +4,7 @@ import { ChangeDetectionStrategy, Component, inject, input, OnChanges, signal } 
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { GameLevelsService } from '../game-levels/game-levels-service';
 import { GameModesService } from '../game-modes/game-modes-service';
 import { MatchAttributeValueDto, MatchDetailsDto, MatchEventDto } from './match-details-model';
@@ -61,7 +62,7 @@ export class MatchDetails implements OnChanges {
     try {
       const [details, modes, levels] = await Promise.all([
         firstValueFrom(this.http.get<MatchDetailsDto>(
-          `/organizations/${organizationId}/titles/${titleId}/versions/${versionId}/matches/${this.matchId()}`,
+          `${environment.gameBackendUrl.replace(/\/$/, '')}/organizations/${organizationId}/titles/${titleId}/versions/${versionId}/matches/${this.matchId()}`,
         )),
         this.modesService.loadGameModes(organizationId, titleId, versionId),
         this.levelsService.loadGameLevels(organizationId, titleId, versionId),

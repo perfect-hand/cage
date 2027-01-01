@@ -4,9 +4,9 @@ using Azure.Data.Tables;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 
-namespace Cage.Backend.Editor.Match;
+namespace Cage.Backend.Game.Match;
 
-public class MatchDao : TableDao
+public class MatchHistoryDao
 {
   public const string TableName = "Matches";
   public const string BlobName = "match.json";
@@ -14,9 +14,15 @@ public class MatchDao : TableDao
   private readonly TableClient matches;
   private readonly BlobServiceClient blobServiceClient;
 
-  public MatchDao()
+  public MatchHistoryDao()
   {
-    matches = CreateTableClient(TableName);
+    var tableUri = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_URI");
+    var tableConnectionString = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
+    var tables = tableUri != null
+        ? new TableServiceClient(new Uri(tableUri), new DefaultAzureCredential())
+        : new TableServiceClient(tableConnectionString);
+    matches = tables.GetTableClient(TableName);
+    matches.CreateIfNotExists();
 
     // Use CAGE_BLOB_STORAGE_URI to connect to Azure Blob Storage in production.
     // Use CAGE_BLOB_STORAGE_CONNECTION_STRING for connecting to Azurite in Testcontainers.
