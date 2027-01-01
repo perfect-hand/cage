@@ -24,10 +24,11 @@ export class AuthService {
 
   private readonly _accountId = signal('');
   private readonly _userName = signal('');
-  private readonly _accessToken = signal('');
+  private readonly _editorAccessToken = signal<AuthenticationResult | null>(null);
+  private readonly _gameAccessToken = signal<AuthenticationResult | null>(null);
 
   readonly userName = this._userName.asReadonly();
-  readonly isSignedIn = computed(() => this._accessToken() !== '');
+  readonly isSignedIn = computed(() => this._editorAccessToken() !== null);
 
   async initialize(): Promise<void> {
     /**
@@ -105,30 +106,18 @@ export class AuthService {
   }
 
   private async showWelcomeMessageAndAcquireToken(account: AccountInfo): Promise<void> {
+    if (this._accountId() !== account.homeAccountId) {
+      this._editorAccessToken.set(null);
+      this._gameAccessToken.set(null);
+    }
     this._accountId.set(account.homeAccountId);
     this.msalInstance.setActiveAccount(account);
     this._userName.set(account.username);
 
     try {
-      const token = await this.getEditorAccessToken();
-
-      if (token) {
-        this._accessToken.set(token);
-      } else {
-        console.error('Failed to acquire access token.');
-        this.toastService.showError('Authentication failed. Please sign in again.');
-      }
+      if (!await this.getEditorAccessToken()) return;
+      if (!await this.getGameAccessToken()) return;
     } catch (error) {
-      if (error instanceof InteractionRequiredAuthError) {
-        const request = {
-          scopes: [editorScope],
-          extraScopesToConsent: [gameScope],
-        };
-
-        await this.msalInstance.acquireTokenRedirect(request);
-        return;
-      }
-
       console.error('Failed to acquire access token.', error);
       this.toastService.showError('Authentication failed. Please sign in again.');
     }
@@ -161,9 +150,10 @@ export class AuthService {
 
   private async getAccessToken(scope: string): Promise<string | null> {
     // Check if already available in service.
-    const cachedAccessToken = scope === editorScope ? this._accessToken() : '';
-    if (cachedAccessToken) {
-      return cachedAccessToken
+    const cache = scope === editorScope ? this._editorAccessToken : this._gameAccessToken;
+    const cachedAccessToken = cache();
+    if (cachedAccessToken?.expiresOn && cachedAccessToken.expiresOn.getTime() > Date.now() + 5 * 60 * 1000) {
+      return cachedAccessToken.accessToken;
     }
 
     // Try to retrieve from MSAL token cache.
@@ -175,8 +165,20 @@ export class AuthService {
       scopes: [scope],
     };
 
-    const tokenResponse = await this.msalInstance.acquireTokenSilent(request);
-    return tokenResponse.accessToken;
+    try {
+      const tokenResponse = await this.msalInstance.acquireTokenSilent(request);
+      cache.set(tokenResponse);
+      return tokenResponse.accessToken;
+    } catch (error) {
+      if (error instanceof InteractionRequiredAuthError) {
+        await this.msalInstance.acquireTokenRedirect({
+          ...request,
+          ...(scope === editorScope ? { extraScopesToConsent: [gameScope] } : {}),
+        });
+        return null;
+      }
+      throw error;
+    }
   }
 
   async getEditorAccessToken(): Promise<string | null> {
@@ -184,14 +186,6 @@ export class AuthService {
   }
 
   async getGameAccessToken(): Promise<string | null> {
-    const request = { scopes: [gameScope] };
-    try {
-      return await this.getAccessToken(gameScope);
-    } catch (error) {
-      if (error instanceof InteractionRequiredAuthError) {
-        await this.msalInstance.acquireTokenRedirect(request);
-      }
-      throw error;
-    }
+    return this.getAccessToken(gameScope);
   }
 }
