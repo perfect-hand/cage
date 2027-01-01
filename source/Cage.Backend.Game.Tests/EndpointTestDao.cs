@@ -10,7 +10,7 @@ namespace Cage.Backend.Game.Tests;
 public class EndpointTestDao
 {
   private readonly TableClient titles;
-  private readonly TableClient memberships;
+  private readonly TableClient usersInOrganizations;
   private readonly TableClient titleVersions;
   private readonly TableClient gameModes;
   private readonly TableClient gameLevels;
@@ -26,7 +26,7 @@ public class EndpointTestDao
     var tables = new TableServiceClient(connectionString);
     blobs = new BlobServiceClient(connectionString);
     titles = CreateTableClient(tables, "Titles");
-    memberships = CreateTableClient(tables, "UsersInOrganizations");
+    usersInOrganizations = CreateTableClient(tables, "UsersInOrganizations");
     titleVersions = CreateTableClient(tables, "TitleVersions");
     gameModes = CreateTableClient(tables, "GameModes");
     gameLevels = CreateTableClient(tables, "GameLevels");
@@ -57,7 +57,7 @@ public class EndpointTestDao
   public async Task<(string OrganizationId, string TitleId)> AddTitleToOwnOrganization()
   {
     var organizationId = Guid.NewGuid().ToString();
-    await memberships.AddEntityAsync(new TableEntity(organizationId, TestAuthHandler.TestUser));
+    await usersInOrganizations.AddEntityAsync(new TableEntity(organizationId, TestAuthHandler.TestUser));
     var titleId = await AddTitleWithVersion(organizationId);
     return (organizationId, titleId);
   }

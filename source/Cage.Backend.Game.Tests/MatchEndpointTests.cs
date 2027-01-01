@@ -13,7 +13,6 @@ using Testcontainers.Azurite;
 
 namespace Cage.Backend.Game.Tests;
 
-[Collection("Storage endpoint tests")]
 public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
 {
   private readonly WebApplicationFactory<Program> factory;

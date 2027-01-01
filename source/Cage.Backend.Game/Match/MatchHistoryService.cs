@@ -7,7 +7,7 @@ namespace Cage.Backend.Game.Match;
 public class MatchHistoryService
 {
   private readonly MatchHistoryDao matches;
-  private readonly TableClient memberships;
+  private readonly TableClient usersInOrganizations;
   private readonly TableClient titles;
   private readonly TableClient versions;
 
@@ -19,7 +19,7 @@ public class MatchHistoryService
     var tables = uri != null
         ? new TableServiceClient(new Uri(uri), new DefaultAzureCredential())
         : new TableServiceClient(connectionString);
-    memberships = tables.GetTableClient("UsersInOrganizations");
+    usersInOrganizations = tables.GetTableClient("UsersInOrganizations");
     titles = tables.GetTableClient("Titles");
     versions = tables.GetTableClient("TitleVersions");
   }
@@ -61,7 +61,7 @@ public class MatchHistoryService
   private async Task EnsureVersionAccess(string organizationId, string titleId, string versionId, string? user)
   {
     if (string.IsNullOrEmpty(user) ||
-        !(await memberships.GetEntityIfExistsAsync<UserInOrganizationEntity>(organizationId, user)).HasValue ||
+        !(await usersInOrganizations.GetEntityIfExistsAsync<UserInOrganizationEntity>(organizationId, user)).HasValue ||
         !(await titles.GetEntityIfExistsAsync<TitleEntity>(organizationId, titleId)).HasValue)
     {
       throw new UnauthorizedAccessException();
