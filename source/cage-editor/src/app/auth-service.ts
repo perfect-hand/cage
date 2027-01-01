@@ -110,7 +110,7 @@ export class AuthService {
     this._userName.set(account.username);
 
     try {
-      const token = await this.getAccessToken();
+      const token = await this.getEditorAccessToken();
 
       if (token) {
         this._accessToken.set(token);
@@ -159,9 +159,9 @@ export class AuthService {
     });
   }
 
-  async getAccessToken(): Promise<string | null> {
+  private async getAccessToken(scope: string): Promise<string | null> {
     // Check if already available in service.
-    const cachedAccessToken = this._accessToken()
+    const cachedAccessToken = scope === editorScope ? this._accessToken() : '';
     if (cachedAccessToken) {
       return cachedAccessToken
     }
@@ -172,17 +172,21 @@ export class AuthService {
     }
 
     const request = {
-      scopes: [editorScope],
+      scopes: [scope],
     };
 
     const tokenResponse = await this.msalInstance.acquireTokenSilent(request);
     return tokenResponse.accessToken;
   }
 
-  async getGameAccessToken(): Promise<string> {
+  async getEditorAccessToken(): Promise<string | null> {
+    return this.getAccessToken(editorScope);
+  }
+
+  async getGameAccessToken(): Promise<string | null> {
     const request = { scopes: [gameScope] };
     try {
-      return (await this.msalInstance.acquireTokenSilent(request)).accessToken;
+      return await this.getAccessToken(gameScope);
     } catch (error) {
       if (error instanceof InteractionRequiredAuthError) {
         await this.msalInstance.acquireTokenRedirect(request);

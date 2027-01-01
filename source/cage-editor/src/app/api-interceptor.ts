@@ -30,7 +30,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
   const url = isGameHistory ? req.url : environment.editorBackendUrl.replace(/\/$/, '') + '/' + req.url.replace(/^\//, '');
 
-  return from(isGameHistory ? authService.getGameAccessToken() : authService.getAccessToken()).pipe(
+  return from(isGameHistory ? authService.getGameAccessToken() : authService.getEditorAccessToken()).pipe(
     mergeMap((token) => {
       const authorizedReq = req.clone({
         url,
