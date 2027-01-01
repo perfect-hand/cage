@@ -1,13 +1,56 @@
 using System.Net;
 using System.Net.Http.Json;
-using Cage.Backend.Editor.Match;
+using System.Net.Http.Headers;
+using Cage.Backend.Game.Match;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.Azurite;
 
-namespace Cage.Backend.Editor.Tests;
+namespace Cage.Backend.Game.Tests;
 
-public class MatchEndpointTests : EndpointTest, IClassFixture<WebApplicationFactory<Program>>
+[CollectionDefinition("Storage endpoint tests", DisableParallelization = true)]
+public class StorageEndpointTestCollection { }
+
+[Collection("Storage endpoint tests")]
+public class MatchHistoryEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
 {
-  public MatchEndpointTests(WebApplicationFactory<Program> factory) : base(factory) { }
+  private readonly WebApplicationFactory<Program> factory;
+  private WebApplicationFactory<Program> testFactory = null!;
+  private HttpClient httpClient = null!;
+  private HttpClient unauthorizedHttpClient = null!;
+  private EndpointTestDao testDao = null!;
+  private readonly AzuriteContainer azuriteContainer = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0").Build();
+
+  public MatchHistoryEndpointTests(WebApplicationFactory<Program> factory) => this.factory = factory;
+
+  public async ValueTask InitializeAsync()
+  {
+    await azuriteContainer.StartAsync();
+    Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
+    Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
+    testDao = new EndpointTestDao(azuriteContainer.GetConnectionString());
+    unauthorizedHttpClient = factory.CreateClient();
+    testFactory = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        services.AddAuthentication(options =>
+        {
+          options.DefaultAuthenticateScheme = "TestScheme";
+          options.DefaultChallengeScheme = "TestScheme";
+        }).AddScheme<AuthenticationSchemeOptions, TestAuthHandler>("TestScheme", _ => { })));
+    httpClient = testFactory.CreateClient();
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("TestScheme");
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    httpClient.Dispose();
+    unauthorizedHttpClient.Dispose();
+    await testFactory.DisposeAsync();
+    Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", null);
+    Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", null);
+    await azuriteContainer.DisposeAsync();
+  }
 
   [Fact]
   public async Task ReturnsOnlyLatestMatchesForVersion()
@@ -16,7 +59,7 @@ public class MatchEndpointTests : EndpointTest, IClassFixture<WebApplicationFact
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
     var versionId = testDao.GetInitialVersionId(titleId);
     var startedAt = DateTimeOffset.UtcNow;
-    for (var i = 0; i < MatchDao.MaximumHistorySize + 2; i++)
+    for (var i = 0; i < MatchHistoryDao.MaximumHistorySize + 2; i++)
     {
       await testDao.AddMatch(versionId, i.ToString(), startedAt.AddMinutes(i), "mode", "level");
     }
@@ -27,16 +70,16 @@ public class MatchEndpointTests : EndpointTest, IClassFixture<WebApplicationFact
 
     // THEN
     Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    var matches = await response.Content.ReadFromJsonAsync<List<MatchDto>>();
+    var matches = await response.Content.ReadFromJsonAsync<List<MatchHistoryDto>>();
     Assert.NotNull(matches);
-    Assert.Equal(MatchDao.MaximumHistorySize, matches.Count);
-    Assert.Equal(Enumerable.Range(2, MatchDao.MaximumHistorySize).Reverse().Select(i => i.ToString()), matches.Select(match => match.Id));
+    Assert.Equal(MatchHistoryDao.MaximumHistorySize, matches.Count);
+    Assert.Equal(Enumerable.Range(2, MatchHistoryDao.MaximumHistorySize).Reverse().Select(i => i.ToString()), matches.Select(match => match.Id));
     Assert.All(matches, match =>
     {
       Assert.Equal("mode", match.GameModeId);
       Assert.Equal("level", match.GameLevelId);
     });
-    Assert.Equal(startedAt.AddMinutes(MatchDao.MaximumHistorySize + 1), matches[0].StartedAt);
+    Assert.Equal(startedAt.AddMinutes(MatchHistoryDao.MaximumHistorySize + 1), matches[0].StartedAt);
   }
 
   [Fact]
@@ -58,7 +101,7 @@ public class MatchEndpointTests : EndpointTest, IClassFixture<WebApplicationFact
   {
     // GIVEN
     var organizationId = Guid.NewGuid().ToString();
-    var titleId = await testDao.AddTitle(organizationId, "Foreign");
+    var titleId = await testDao.AddTitleWithVersion(organizationId);
     var versionId = testDao.GetInitialVersionId(titleId);
 
     // WHEN
@@ -73,8 +116,38 @@ public class MatchEndpointTests : EndpointTest, IClassFixture<WebApplicationFact
   {
     // GIVEN
     var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
-    var otherTitleId = await testDao.AddTitle(organizationId, "Other");
+    var otherTitleId = await testDao.AddTitleWithVersion(organizationId);
     var versionId = testDao.GetInitialVersionId(otherTitleId);
+
+    // WHEN
+    var response = await httpClient.GetAsync(Path(organizationId, titleId, versionId));
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task RejectsForeignTitleUnderOwnOrganization()
+  {
+    // GIVEN
+    var (organizationId, _) = await testDao.AddTitleToOwnOrganization();
+    var foreignTitle = await testDao.AddTitleWithVersion(Guid.NewGuid().ToString());
+    var versionId = testDao.GetInitialVersionId(foreignTitle);
+
+    // WHEN
+    var response = await httpClient.GetAsync(Path(organizationId, foreignTitle, versionId));
+
+    // THEN
+    Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+  }
+
+  [Fact]
+  public async Task RejectsDeletedVersion()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    await testDao.DeleteTitleVersion(titleId, versionId);
 
     // WHEN
     var response = await httpClient.GetAsync(Path(organizationId, titleId, versionId));
@@ -122,6 +195,22 @@ public class MatchEndpointTests : EndpointTest, IClassFixture<WebApplicationFact
   }
 
   [Fact]
+  public async Task ReturnsNotFoundForMatchInAnotherVersion()
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    await testDao.AddMatch(Guid.NewGuid().ToString(), "other-match", DateTimeOffset.UtcNow, "mode", "level");
+    await testDao.AddMatchBlob("other-match", "{}");
+
+    // WHEN
+    var response = await httpClient.GetAsync(Path(organizationId, titleId, versionId) + "/other-match");
+
+    // THEN
+    Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+  }
+
+  [Fact]
   public async Task RejectsUnauthenticatedMatchDetails()
   {
     // GIVEN
@@ -140,7 +229,7 @@ public class MatchEndpointTests : EndpointTest, IClassFixture<WebApplicationFact
   {
     // GIVEN
     var organizationId = Guid.NewGuid().ToString();
-    var titleId = await testDao.AddTitle(organizationId, "Foreign");
+    var titleId = await testDao.AddTitleWithVersion(organizationId);
     var versionId = testDao.GetInitialVersionId(titleId);
     await testDao.AddMatch(versionId, "match-1", DateTimeOffset.UtcNow, "mode", "level");
     await testDao.AddMatchBlob("match-1", "{}");

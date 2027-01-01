@@ -12,20 +12,25 @@ import { environment } from '../environments/environment';
  * `/organizations`) without repeating the base URL or querying the
  * AuthService for a token themselves.
  *
- * Absolute URLs (e.g. requests to third-party APIs) are passed through
- * unchanged and never receive the Authorization header.
+ * Game backend match-history GETs use a separate game-backend token.
+ * Other absolute URLs are passed through without an Authorization header.
  */
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   const isAbsoluteUrl = /^[a-z][a-z\d+.-]*:\/\//i.test(req.url);
 
-  if (isAbsoluteUrl) {
+  const gameUrl = environment.gameBackendUrl.replace(/\/$/, '');
+  const isGameHistory = req.method === 'GET' &&
+    req.url.startsWith(`${gameUrl}/organizations/`) &&
+    /\/matches(?:\/[^/?]+)?(?:\?.*)?$/.test(req.url);
+
+  if (isAbsoluteUrl && !isGameHistory) {
     return next(req);
   }
 
   const authService = inject(AuthService);
-  const url = environment.editorBackendUrl.replace(/\/$/, '') + '/' + req.url.replace(/^\//, '');
+  const url = isGameHistory ? req.url : environment.editorBackendUrl.replace(/\/$/, '') + '/' + req.url.replace(/^\//, '');
 
-  return from(authService.getAccessToken()).pipe(
+  return from(isGameHistory ? authService.getGameAccessToken() : authService.getAccessToken()).pipe(
     mergeMap((token) => {
       const authorizedReq = req.clone({
         url,

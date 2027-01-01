@@ -12,13 +12,19 @@ import {
   LogLevel,
   PublicClientApplication,
 } from '@azure/msal-browser';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
 import { ToastService } from './toast-service';
+import { environment } from '../environments/environment';
+import { GameBackendInfoDto } from './game-backend-info-model';
 
 @Service()
 export class AuthService {
   private readonly toastService = inject(ToastService);
+  private readonly http = inject(HttpClient);
   private msalInstance!: PublicClientApplication;
+  private gameBackendClientId?: Promise<string>;
 
   private readonly _accountId = signal('');
   private readonly _userName = signal('');
@@ -173,5 +179,28 @@ export class AuthService {
 
     const tokenResponse = await this.msalInstance.acquireTokenSilent(request);
     return tokenResponse.accessToken;
+  }
+
+  async getGameAccessToken(): Promise<string> {
+    this.gameBackendClientId ??= firstValueFrom(this.http.get<GameBackendInfoDto>(
+      `${environment.gameBackendUrl.replace(/\/$/, '')}/info`,
+    )).then(info => {
+      if (!info.backendClientId) throw new Error('Game backend application client ID is not configured.');
+      return info.backendClientId;
+    }).catch(error => {
+      this.gameBackendClientId = undefined;
+      throw error;
+    });
+
+    const clientId = await this.gameBackendClientId;
+    const request = { scopes: [`api://${clientId}/user_impersonation`] };
+    try {
+      return (await this.msalInstance.acquireTokenSilent(request)).accessToken;
+    } catch (error) {
+      if (error instanceof InteractionRequiredAuthError) {
+        await this.msalInstance.acquireTokenRedirect(request);
+      }
+      throw error;
+    }
   }
 }

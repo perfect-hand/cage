@@ -1,6 +1,6 @@
-namespace Cage.Backend.Editor.Match;
+namespace Cage.Backend.Game.Match;
 
-public class MatchDto
+public class MatchHistoryDto
 {
   public required string Id { get; set; }
   public DateTimeOffset StartedAt { get; set; }

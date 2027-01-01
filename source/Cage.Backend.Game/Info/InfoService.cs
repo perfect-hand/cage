@@ -23,7 +23,8 @@ public class InfoService
     return new InfoDto
     {
       Name = name,
-      Version = version
+      Version = version,
+      BackendClientId = Environment.GetEnvironmentVariable("CAGE_GAME_BACKEND_CLIENT_ID")
     };
   }
 }
