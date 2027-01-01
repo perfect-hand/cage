@@ -1,11 +1,17 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.Http.Headers;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using Cage.Backend.Game.Match;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
 using Testcontainers.Azurite;
 
 namespace Cage.Backend.Game.Tests;
@@ -16,6 +22,9 @@ public class StorageEndpointTestCollection { }
 [Collection("Storage endpoint tests")]
 public class MatchHistoryEndpointTests : IClassFixture<WebApplicationFactory<Program>>, IAsyncLifetime
 {
+  private const string GameClientId = "2ebc4419-dfb5-4db4-bf12-357ea2612167";
+  private const string EditorClientId = "a6791fa3-10da-4339-8097-ba31b7245e02";
+  private static readonly SymmetricSecurityKey SigningKey = new(Encoding.UTF8.GetBytes("test-signing-key-not-a-production-secret"));
   private readonly WebApplicationFactory<Program> factory;
   private WebApplicationFactory<Program> testFactory = null!;
   private HttpClient httpClient = null!;
@@ -30,6 +39,7 @@ public class MatchHistoryEndpointTests : IClassFixture<WebApplicationFactory<Pro
     await azuriteContainer.StartAsync();
     Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
     Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
+    Environment.SetEnvironmentVariable("CAGE_GAME_BACKEND_CLIENT_ID", GameClientId);
     testDao = new EndpointTestDao(azuriteContainer.GetConnectionString());
     unauthorizedHttpClient = factory.CreateClient();
     testFactory = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
@@ -49,6 +59,7 @@ public class MatchHistoryEndpointTests : IClassFixture<WebApplicationFactory<Pro
     await testFactory.DisposeAsync();
     Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", null);
     Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", null);
+    Environment.SetEnvironmentVariable("CAGE_GAME_BACKEND_CLIENT_ID", null);
     await azuriteContainer.DisposeAsync();
   }
 
@@ -94,6 +105,38 @@ public class MatchHistoryEndpointTests : IClassFixture<WebApplicationFactory<Pro
 
     // THEN
     Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+  }
+
+  [Theory]
+  [InlineData(GameClientId, HttpStatusCode.OK)]
+  [InlineData(EditorClientId, HttpStatusCode.Unauthorized)]
+  public async Task ValidatesGameBackendAudience(string audience, HttpStatusCode expectedStatus)
+  {
+    // GIVEN
+    var (organizationId, titleId) = await testDao.AddTitleToOwnOrganization();
+    var versionId = testDao.GetInitialVersionId(titleId);
+    await using var jwtFactory = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+        {
+          options.Authority = null;
+          options.Configuration = new OpenIdConnectConfiguration { Issuer = "test-issuer" };
+          options.TokenValidationParameters.ValidIssuer = "test-issuer";
+          options.TokenValidationParameters.IssuerSigningKey = SigningKey;
+        })));
+    using var client = jwtFactory.CreateClient();
+    var token = new JwtSecurityToken(
+        issuer: "test-issuer",
+        audience: audience,
+        claims: [new Claim("preferred_username", TestAuthHandler.TestUser)],
+        expires: DateTime.UtcNow.AddMinutes(5),
+        signingCredentials: new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256));
+    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", new JwtSecurityTokenHandler().WriteToken(token));
+
+    // WHEN
+    var response = await client.GetAsync(Path(organizationId, titleId, versionId));
+
+    // THEN
+    Assert.True(response.StatusCode == expectedStatus, $"Expected {expectedStatus}, got {response.StatusCode}: {response.Headers.WwwAuthenticate}");
   }
 
   [Fact]
