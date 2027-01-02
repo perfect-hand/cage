@@ -25,7 +25,7 @@ builder.Services
     .AddJwtBearer(options =>
     {
       options.Authority = "https://81875ece-550a-4647-8561-ef29633bfe62.ciamlogin.com/81875ece-550a-4647-8561-ef29633bfe62/v2.0";
-      options.Audience = "2ebc4419-dfb5-4db4-bf12-357ea2612167"; // Game backend application client ID
+      options.Audience = "5269d5a0-df11-4d3b-b7f6-32b8f7bb3e85"; // Game backend application client ID
       options.TokenValidationParameters = new TokenValidationParameters
       {
         ValidateIssuer = true,

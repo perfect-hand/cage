@@ -1,10 +1,5 @@
 # Azure Setup
 
-## Overview
-
-* Microsoft Entra External Id tenant (+ 3 app registrations)
-* Function App (+ storage account, application insights)
-
 ## Naming Conventions
 
 All resource names are following the naming convention
@@ -37,6 +32,10 @@ These tags are enforced for resource groups and resources through Azure Policy:
 
 All of our resources are created in the Germany West Central region, if possible.
 
+## Microsoft Entra
+
+* Microsoft Entra External Id tenant
+
 ## Entra App Registration (GitHub Workflow)
 
 * created in the _home_ tenant
@@ -55,10 +54,10 @@ All of our resources are created in the Germany West Central region, if possible
 ## Entra App Registrations (Editor Backend and Game Backend)
 
 Create a separate registration for each backend:
+
 * Supported account types: Single tenant only
 * Expose an API - Scope: e.g. user_impersonation
 * Expose an API - Authorized client applications: Entra App Registration (Frontend), see below
-* Replace the placeholder game backend application (client) ID in `source/Cage.Backend.Game/Program.cs` and `source/cage-editor/src/app/auth-service.ts` with the game registration's ID.
 
 ## Entra App Registration (Frontend)
 

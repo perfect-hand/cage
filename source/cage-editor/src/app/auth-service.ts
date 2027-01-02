@@ -15,7 +15,7 @@ import {
 import { ToastService } from './toast-service';
 
 const editorScope = 'api://a6791fa3-10da-4339-8097-ba31b7245e02/user_impersonation';
-const gameScope = 'api://2ebc4419-dfb5-4db4-bf12-357ea2612167/user_impersonation';
+const gameScope = 'api://5269d5a0-df11-4d3b-b7f6-32b8f7bb3e85/user_impersonation';
 
 @Service()
 export class AuthService {
