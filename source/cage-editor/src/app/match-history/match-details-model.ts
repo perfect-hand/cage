@@ -6,9 +6,9 @@ export interface MatchAttributeValueDto {
 }
 
 export interface MatchEntityDto {
-  id: number;
-  attributes: Record<string, MatchAttributeValueDto>;
-  tags: string[];
+  Id: number;
+  Attributes: Record<string, MatchAttributeValueDto>;
+  Tags: string[];
 }
 
 export interface MatchEventDto {
@@ -17,8 +17,10 @@ export interface MatchEventDto {
 }
 
 export interface MatchStateDto {
-  entityManager: { entities: MatchEntityDto[] };
-  eventManager: { handledEvents: MatchEventDto[] };
+  Match: {
+    EntityManager: { Entities: MatchEntityDto[] };
+    EventManager: { HandledEvents: MatchEventDto[] };
+  }
 }
 
 export interface MatchDetailsDto extends MatchHistoryDto {
