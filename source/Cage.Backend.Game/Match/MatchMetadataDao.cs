@@ -9,8 +9,8 @@ public class MatchMetadataDao
 
   public MatchMetadataDao()
   {
-    var uri = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_URI");
-    var connectionString = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
+    var uri = Environment.GetEnvironmentVariable("CAGE_GAME_TABLE_STORAGE_URI");
+    var connectionString = Environment.GetEnvironmentVariable("CAGE_GAME_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
     var tables = uri != null
         ? new TableServiceClient(new Uri(uri), new DefaultAzureCredential())
         : new TableServiceClient(connectionString);

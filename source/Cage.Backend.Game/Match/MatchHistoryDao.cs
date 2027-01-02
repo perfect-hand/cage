@@ -16,18 +16,18 @@ public class MatchHistoryDao
 
   public MatchHistoryDao()
   {
-    var tableUri = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_URI");
-    var tableConnectionString = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
+    var tableUri = Environment.GetEnvironmentVariable("CAGE_GAME_TABLE_STORAGE_URI");
+    var tableConnectionString = Environment.GetEnvironmentVariable("CAGE_GAME_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
     var tables = tableUri != null
         ? new TableServiceClient(new Uri(tableUri), new DefaultAzureCredential())
         : new TableServiceClient(tableConnectionString);
     matches = tables.GetTableClient(TableName);
     matches.CreateIfNotExists();
 
-    // Use CAGE_BLOB_STORAGE_URI to connect to Azure Blob Storage in production.
-    // Use CAGE_BLOB_STORAGE_CONNECTION_STRING for connecting to Azurite in Testcontainers.
-    var storageUri = Environment.GetEnvironmentVariable("CAGE_BLOB_STORAGE_URI");
-    var connectionString = Environment.GetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
+    // Use CAGE_GAME_BLOB_STORAGE_URI to connect to Azure Blob Storage in production.
+    // Use CAGE_GAME_BLOB_STORAGE_CONNECTION_STRING for connecting to Azurite in Testcontainers.
+    var storageUri = Environment.GetEnvironmentVariable("CAGE_GAME_BLOB_STORAGE_URI");
+    var connectionString = Environment.GetEnvironmentVariable("CAGE_GAME_BLOB_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
     blobServiceClient = storageUri != null
         ? new BlobServiceClient(new Uri(storageUri), new DefaultAzureCredential())
         : new BlobServiceClient(connectionString);

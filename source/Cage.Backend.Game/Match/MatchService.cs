@@ -26,19 +26,19 @@ public class MatchService
   {
     this.logger = logger;
     this.matches = matches;
-    var uri = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_URI");
-    var connectionString = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
-    var tables = uri != null
-        ? new TableServiceClient(new Uri(uri), new DefaultAzureCredential())
-        : new TableServiceClient(connectionString);
-    titles = tables.GetTableClient("Titles");
-    titleVersions = tables.GetTableClient("TitleVersions");
-    decks = tables.GetTableClient("DeckLists");
-    cards = tables.GetTableClient("Cards");
-    cardTypes = tables.GetTableClient("CardTypes");
-    modes = tables.GetTableClient("GameModes");
-    levels = tables.GetTableClient("GameLevels");
-    triggers = tables.GetTableClient("Triggers");
+    var editorStorageUri = Environment.GetEnvironmentVariable("CAGE_EDITOR_TABLE_STORAGE_URI");
+    var editorStorageConnectionString = Environment.GetEnvironmentVariable("CAGE_EDITOR_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
+    var editorTables = editorStorageUri != null
+        ? new TableServiceClient(new Uri(editorStorageUri), new DefaultAzureCredential())
+        : new TableServiceClient(editorStorageConnectionString);
+    titles = editorTables.GetTableClient("Titles");
+    titleVersions = editorTables.GetTableClient("TitleVersions");
+    decks = editorTables.GetTableClient("DeckLists");
+    cards = editorTables.GetTableClient("Cards");
+    cardTypes = editorTables.GetTableClient("CardTypes");
+    modes = editorTables.GetTableClient("GameModes");
+    levels = editorTables.GetTableClient("GameLevels");
+    triggers = editorTables.GetTableClient("Triggers");
   }
   public async Task<MatchDto> CreateMatch(MatchConfiguration configuration)
   {
@@ -50,12 +50,12 @@ public class MatchService
       Match = await Initialize(configuration)
     };
 
-    // Use CAGE_BLOB_STORAGE_URI to connect to Azure Blob Storage in production.
-    // Use CAGE_BLOB_STORAGE_CONNECTION_STRING for connecting to Azurite in Testcontainers where ports can differ and HTTPS is not supported.
+    // Use CAGE_GAME_BLOB_STORAGE_URI to connect to Azure Blob Storage in production.
+    // Use CAGE_GAME_BLOB_STORAGE_CONNECTION_STRING for connecting to Azurite in Testcontainers where ports can differ and HTTPS is not supported.
     // Fall back to default connection string for local development.
     // See https://learn.microsoft.com/en-us/azure/storage/common/storage-connect-azurite?tabs=blob-storage
-    var storageUri = Environment.GetEnvironmentVariable("CAGE_BLOB_STORAGE_URI");
-    var storageConnectionString = Environment.GetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
+    var storageUri = Environment.GetEnvironmentVariable("CAGE_GAME_BLOB_STORAGE_URI");
+    var storageConnectionString = Environment.GetEnvironmentVariable("CAGE_GAME_BLOB_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
 
     // See https://learn.microsoft.com/en-us/azure/storage/blobs/storage-quickstart-blobs-dotnet?tabs=net-cli%2Cmanaged-identity%2Croles-azure-portal%2Csign-in-azure-cli%2Cidentity-netcore-cli&pivots=blob-storage-quickstart-scratch
     var blobServiceClient = storageUri != null

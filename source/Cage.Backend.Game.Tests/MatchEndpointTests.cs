@@ -28,8 +28,8 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
   public async ValueTask InitializeAsync()
   {
     await azuriteContainer.StartAsync();
-    Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
-    Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
+    Environment.SetEnvironmentVariable("CAGE_GAME_BLOB_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
+    Environment.SetEnvironmentVariable("CAGE_GAME_TABLE_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
     dao = new EndpointTestDao(azuriteContainer.GetConnectionString());
     testFactory = factory.WithWebHostBuilder(_ => { });
     httpClient = testFactory.CreateClient();
@@ -39,8 +39,8 @@ public class MatchEndpointTests : IClassFixture<WebApplicationFactory<Program>>,
   {
     httpClient.Dispose();
     await testFactory.DisposeAsync();
-    Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", null);
-    Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", null);
+    Environment.SetEnvironmentVariable("CAGE_GAME_BLOB_STORAGE_CONNECTION_STRING", null);
+    Environment.SetEnvironmentVariable("CAGE_GAME_TABLE_STORAGE_CONNECTION_STRING", null);
     await azuriteContainer.DisposeAsync();
   }
 

@@ -14,14 +14,14 @@ public class MatchHistoryService
   public MatchHistoryService(MatchHistoryDao matches)
   {
     this.matches = matches;
-    var uri = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_URI");
-    var connectionString = Environment.GetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
-    var tables = uri != null
-        ? new TableServiceClient(new Uri(uri), new DefaultAzureCredential())
-        : new TableServiceClient(connectionString);
-    usersInOrganizations = tables.GetTableClient("UsersInOrganizations");
-    titles = tables.GetTableClient("Titles");
-    versions = tables.GetTableClient("TitleVersions");
+    var editorStorageUri = Environment.GetEnvironmentVariable("CAGE_EDITOR_TABLE_STORAGE_URI");
+    var editorStorageConnectionString = Environment.GetEnvironmentVariable("CAGE_EDITOR_TABLE_STORAGE_CONNECTION_STRING") ?? "UseDevelopmentStorage=true";
+    var editorTables = editorStorageUri != null
+        ? new TableServiceClient(new Uri(editorStorageUri), new DefaultAzureCredential())
+        : new TableServiceClient(editorStorageConnectionString);
+    usersInOrganizations = editorTables.GetTableClient("UsersInOrganizations");
+    titles = editorTables.GetTableClient("Titles");
+    versions = editorTables.GetTableClient("TitleVersions");
   }
 
   public async Task<List<MatchHistoryDto>> ReadRecent(string organizationId, string titleId, string versionId, string? user)

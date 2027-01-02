@@ -48,8 +48,9 @@ All of our resources are created in the Germany West Central region, if possible
 * Role "Storage Blob Data Contributor" at storage account
 * Role "Storage Table Data Contributor" at storage account
 * Environment variable CAGE_EDITOR_FRONTEND_URL set on both editor and game backends (without trailing slash)
-* Environment variable CAGE_BLOB_STORAGE_URI set on game backend (e.g.https://cagegamedevst.blob.core.windows.net/)
-* Environment variable CAGE_TABLE_STORAGE_URI set on both editor and game backends (e.g. https://cageeditordevst.table.core.windows.net/)
+* Environment variable CAGE_GAME_BLOB_STORAGE_URI set on game backend (e.g.https://cagegamedevst.blob.core.windows.net/)
+* Environment variable CAGE_GAME_TABLE_STORAGE_URI set on game backends (e.g. https://cagegamedevst.table.core.windows.net/)
+* Environment variable CAGE_EDITOR_TABLE_STORAGE_URI set on both editor and game backends (e.g. https://cageeditordevst.table.core.windows.net/)
 
 ## Entra App Registrations (Editor Backend and Game Backend)
 

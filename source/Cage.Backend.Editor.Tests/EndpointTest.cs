@@ -26,8 +26,8 @@ public abstract class EndpointTest : IAsyncLifetime
   public virtual async ValueTask InitializeAsync()
   {
     await azuriteContainer.StartAsync();
-    Environment.SetEnvironmentVariable("CAGE_TABLE_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
-    Environment.SetEnvironmentVariable("CAGE_BLOB_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
+    Environment.SetEnvironmentVariable("CAGE_EDITOR_TABLE_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
+    Environment.SetEnvironmentVariable("CAGE_EDITOR_BLOB_STORAGE_CONNECTION_STRING", azuriteContainer.GetConnectionString());
     testDao = new EndpointTestDao(azuriteContainer.GetConnectionString());
   }
 
